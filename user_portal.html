@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reader Portal · Athenaeum</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314532d'/%3E%3Cpath d='M9 8h6a3 3 0 0 1 3 3v14a3 3 0 0 0-3-3H9z' fill='%23e9c46a'/%3E%3Cpath d='M23 8h-6a3 3 0 0 0-3 3v14a3 3 0 0 1 3-3h6z' fill='%23f6f1e5'/%3E%3C/svg%3E">
+  <script src="js/store.js" defer></script>
+  <script src="js/fx.js" defer></script>
+  <script src="js/user_portal.js" defer></script>
+</head>
+<body>
+
+  <div class="veil" id="veil" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+  <header class="nav" id="nav">
+    <a class="nav__brand" href="index.html">
+      <span class="nav__mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>
+      </span>
+      <span>Athenaeum<em>Reader portal</em></span>
+    </a>
+    <nav class="nav__links">
+      <a class="nav__link" href="#catalogue" data-tab-link="catalogue">Catalogue</a>
+      <a class="nav__link" href="#shelf" data-tab-link="shelf">My shelf</a>
+      <a class="nav__link" href="buy_book.html">Requests</a>
+      <a class="nav__link" href="index.html">Home</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button>
+      <button class="btn btn--sm btn--ghost" id="logoutBtn">Log out</button>
+      <button class="nav__burger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="wrap">
+
+      <!-- greeting -->
+      <section class="app-head" data-reveal>
+        <div>
+          <span class="eyebrow">Reader card · <span id="cardNo">—</span></span>
+          <h1>Welcome back, <span id="firstName">Reader</span>.</h1>
+          <p id="greetingLine">Your shelf is waiting. Search the stacks, borrow a volume and keep an eye on those due dates.</p>
+        </div>
+        <div class="head-avatar" id="avatar">R<small>Reader</small></div>
+      </section>
+
+      <!-- tabs -->
+      <div class="tabs" id="tabs" data-reveal>
+        <span class="pill" id="tabPill"></span>
+        <button class="is-on" data-tab="catalogue">Catalogue</button>
+        <button data-tab="shelf">My shelf <span class="count" id="shelfCount">0</span></button>
+        <button data-tab="profile">Profile</button>
+      </div>
+
+      <!-- ============ CATALOGUE ============ -->
+      <section class="tab-panel is-on" id="panel-catalogue">
+        <div class="toolbar" data-reveal>
+          <div class="search">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="text" id="search" data-search placeholder="Search title, author, tag…" autocomplete="off">
+            <span class="kbd">/</span>
+          </div>
+          <span class="muted" id="resultCount" style="font-size:.85rem"></span>
+        </div>
+
+        <div class="chipbar" id="chips" data-reveal></div>
+
+        <div class="book-grid" id="grid"></div>
+        <div class="empty" id="gridEmpty" style="display:none">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          Nothing matches that search. Try a different keyword or clear the filters.
+        </div>
+      </section>
+
+      <!-- ============ MY SHELF ============ -->
+      <section class="tab-panel" id="panel-shelf">
+        <div class="section-head" data-reveal>
+          <span class="eyebrow">On loan</span>
+          <h2 style="font-size:1.7rem">Your borrowed books</h2>
+          <p class="lede" style="font-size:.95rem">Loans run for <b>14 days</b>. Late returns cost ₹2 per day, capped at ₹200.</p>
+        </div>
+        <div class="stack" id="loans"></div>
+        <div class="empty" id="loansEmpty" style="display:none">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Nothing borrowed yet — pick something from the <a href="#catalogue" data-tab-link="catalogue" style="color:var(--gold);font-weight:600">catalogue</a>.
+        </div>
+
+        <div class="section-head" style="margin-top:3rem" data-reveal>
+          <span class="eyebrow">Reading list</span>
+          <h2 style="font-size:1.7rem">Starred titles</h2>
+          <p class="lede" style="font-size:.95rem">Move each starred book from <b>want</b> to <b>reading</b> to <b>finished</b>.</p>
+        </div>
+        <div class="stack" id="favorites"></div>
+        <div class="empty" id="favEmpty" style="display:none">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"/></svg>
+          Star a book in the catalogue to build your reading list.
+        </div>
+      </section>
+
+      <!-- ============ PROFILE ============ -->
+      <section class="tab-panel" id="panel-profile">
+        <div class="profile-grid">
+          <div class="card profile-card" data-reveal="left">
+            <div class="head-avatar" id="pAvatar">R<small>Reader</small></div>
+            <h2 id="pName">Reader</h2>
+            <div class="roll" id="pRoll">—</div>
+            <dl>
+              <dt>Email</dt><dd id="pEmail">—</dd>
+              <dt>Date of birth</dt><dd id="pDob">—</dd>
+              <dt>Member since</dt><dd id="pSince">—</dd>
+              <dt>Library card</dt><dd id="pCard">—</dd>
+            </dl>
+          </div>
+
+          <div class="stack">
+            <div class="mini-stats" data-reveal="right">
+              <div class="mini-stat"><b id="sLoans">0</b><span>Books borrowed</span></div>
+              <div class="mini-stat"><b id="sFavs">0</b><span>Starred titles</span></div>
+              <div class="mini-stat"><b id="sFines">₹0</b><span>Fine owed</span></div>
+              <div class="mini-stat"><b id="sDone">0</b><span>Finished</span></div>
+            </div>
+
+            <div class="card" data-reveal="right" style="--i:1">
+              <h3 style="margin-bottom:.7rem">Reading activity</h3>
+              <div class="bars" id="readingBars"></div>
+            </div>
+
+            <div class="card" data-reveal="right" style="--i:2">
+              <h3 style="margin-bottom:.5rem">Session</h3>
+              <p class="muted" style="font-size:.88rem;margin-bottom:1rem">Sign out to hand the terminal back. Your shelf stays saved in this browser.</p>
+              <div style="display:flex;gap:.7rem;flex-wrap:wrap">
+                <button class="btn btn--danger btn--sm" id="logoutBtn2">Log out</button>
+                <button class="btn btn--ghost btn--sm" id="wipeBtn">Clear my reading data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="footer" style="margin-top:3.5rem">
+      <div class="wrap footer__bottom" style="margin-top:0;border-top:none">
+        <span>© 2026 Athenaeum Library OS</span>
+        <span>Press <span class="kbd">/</span> to search · <a href="index.html" style="color:var(--gold)">Home</a></span>
+      </div>
+    </footer>
+  </main>
+
+  <div class="toaster" aria-live="polite"></div>
+</body>
+</html>

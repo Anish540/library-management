@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request a Title · Athenaeum</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/requests.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314532d'/%3E%3Cpath d='M9 8h6a3 3 0 0 1 3 3v14a3 3 0 0 0-3-3H9z' fill='%23e9c46a'/%3E%3Cpath d='M23 8h-6a3 3 0 0 0-3 3v14a3 3 0 0 1 3-3h6z' fill='%23f6f1e5'/%3E%3C/svg%3E">
+  <script src="js/store.js" defer></script>
+  <script src="js/fx.js" defer></script>
+  <script src="js/requests.js" defer></script>
+</head>
+<body>
+
+  <div class="veil" id="veil" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+  <header class="nav" id="nav">
+    <a class="nav__brand" href="index.html">
+      <span class="nav__mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>
+      </span>
+      <span>Athenaeum<em>Acquisitions</em></span>
+    </a>
+    <nav class="nav__links">
+      <a class="nav__link" href="index.html">Home</a>
+      <a class="nav__link is-active" href="buy_book.html">Requests</a>
+      <a class="nav__link" href="user_portal.html">Catalogue</a>
+      <a class="nav__link" href="admin_login.html">Admin</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button>
+      <a class="btn btn--sm btn--gold" href="usr_login.html">Sign in</a>
+      <button class="nav__burger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="wrap">
+      <section class="app-head" data-reveal>
+        <div>
+          <span class="eyebrow">Acquisitions desk</span>
+          <h1>Missing something? <span>Request it.</span></h1>
+          <p>Tell the library which title should join the collection. Requests land straight in the admin inbox for approval.</p>
+        </div>
+        <div class="head-avatar" id="reqCountAvatar">0<small>Requests</small></div>
+      </section>
+
+      <div class="req-grid">
+        <!-- form -->
+        <form class="req-form" id="reqForm" novalidate data-reveal="left">
+          <h2>Request a title</h2>
+          <p class="sub">One request per book, please. We usually review the board every week.</p>
+
+          <div class="field">
+            <input type="text" id="rq_title" placeholder=" " required>
+            <label for="rq_title">Book title</label>
+            <span class="err" id="rq_title_err"></span>
+          </div>
+          <div class="field">
+            <input type="text" id="rq_author" placeholder=" ">
+            <label for="rq_author">Author (if you know it)</label>
+          </div>
+          <div class="field">
+            <input type="email" id="rq_email" placeholder=" " value="">
+            <label for="rq_email">Your email</label>
+            <span class="err" id="rq_email_err"></span>
+          </div>
+
+          <label class="check" style="margin-top:-.2rem"><input type="checkbox" id="rq_notify" checked> Notify me when this title is added.</label>
+
+          <div class="field field--select" style="margin-bottom:.6rem">
+            <select id="rq_priority">
+              <option value="normal">Normal priority</option>
+              <option value="high">High — needed for a course</option>
+              <option value="low">Low — nice to have</option>
+            </select>
+            <label for="rq_priority">Priority</label>
+          </div>
+
+          <div class="field">
+            <textarea id="rq_reason" placeholder=" "></textarea>
+            <label for="rq_reason">Why should we stock it?</label>
+          </div>
+
+          <button class="btn btn--gold btn--block" type="submit" id="rqBtn">Send request to the desk</button>
+        </form>
+
+        <!-- board -->
+        <div data-reveal="right">
+          <div class="section-head" style="margin-bottom:1.1rem">
+            <span class="eyebrow">Public board</span>
+            <h2 style="font-size:1.6rem">Requested by readers</h2>
+          </div>
+          <div class="my-reqs" id="reqList"></div>
+          <div class="empty" id="reqEmpty" style="display:none">No requests yet — be the first to suggest a title.</div>
+        </div>
+      </div>
+
+      <!-- desk -->
+      <section class="section">
+        <div class="section-head section-head--center" data-reveal>
+          <span class="eyebrow">The desk</span>
+          <h2>Who runs the library</h2>
+          <p class="lede" style="margin-inline:auto">Questions about loans, fines or acquisitions? These are the people behind the counter.</p>
+        </div>
+        <div class="desk-grid">
+          <article class="desk-card tilt" data-reveal style="--i:0" data-tilt="9">
+            <div class="ini">RP</div>
+            <span class="role">Chief Librarian</span>
+            <h3>Rajendra Prajapat</h3>
+            <p>Catalogue, acquisitions and the final word on new arrivals.</p>
+            <a href="mailto:rajendra@athenaeum.dev">rajendra@athenaeum.dev</a>
+          </article>
+          <article class="desk-card tilt" data-reveal style="--i:1" data-tilt="9">
+            <div class="ini">RD</div>
+            <span class="role">Circulation</span>
+            <h3>Rajdeep Das</h3>
+            <p>Issues, returns and keeping the overdue list at zero.</p>
+            <a href="mailto:rajdeep@athenaeum.dev">rajdeep@athenaeum.dev</a>
+          </article>
+          <article class="desk-card tilt" data-reveal style="--i:2" data-tilt="9">
+            <div class="ini">DC</div>
+            <span class="role">Reader services</span>
+            <h3>Dheeraj Chaudhary</h3>
+            <p>Reader cards, reading lists and everything in between.</p>
+            <a href="mailto:dheeraj@athenaeum.dev">dheeraj@athenaeum.dev</a>
+          </article>
+          <article class="desk-card tilt" data-reveal style="--i:3" data-tilt="9">
+            <div class="ini">PT</div>
+            <span class="role">Archives</span>
+            <h3>Priya Tiru</h3>
+            <p>Special collections, preservation and rare stock.</p>
+            <a href="mailto:priya@athenaeum.dev">priya@athenaeum.dev</a>
+          </article>
+          <article class="desk-card tilt" data-reveal style="--i:4" data-tilt="9">
+            <div class="ini">SN</div>
+            <span class="role">Systems</span>
+            <h3>Shashank N S</h3>
+            <p>Keeps the portal, the data and the lights on.</p>
+            <a href="mailto:shashank@athenaeum.dev">shashank@athenaeum.dev</a>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer" style="margin-top:1rem">
+      <div class="wrap footer__bottom" style="margin-top:0;border-top:none">
+        <span>© 2026 Athenaeum Library OS</span>
+        <span>Supervised by Prof. Channappa B Akki · <a href="index.html" style="color:var(--gold)">Home</a></span>
+      </div>
+    </footer>
+  </main>
+
+  <div class="toaster" aria-live="polite"></div>
+</body>
+</html>

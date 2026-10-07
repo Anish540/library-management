@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Athenaeum — a grand, animated library management system built with plain HTML, CSS and JavaScript.">
+  <title>Athenaeum · Online Library Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/main_page.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314532d'/%3E%3Cpath d='M9 8h6a3 3 0 0 1 3 3v14a3 3 0 0 0-3-3H9z' fill='%23e9c46a'/%3E%3Cpath d='M23 8h-6a3 3 0 0 0-3 3v14a3 3 0 0 1 3-3h6z' fill='%23f6f1e5'/%3E%3C/svg%3E">
+  <script src="js/store.js" defer></script>
+  <script src="js/fx.js" defer></script>
+  <script src="js/landing.js" defer></script>
+</head>
+<body class="page-home">
+
+  <!-- preloader -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader__inner">
+      <div class="preloader__book"><i></i><i></i></div>
+      <div class="preloader__pct">0%</div>
+      <div class="preloader__txt">Shelving the collection</div>
+    </div>
+  </div>
+
+  <!-- transition veil -->
+  <div class="veil" id="veil" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+  <!-- nav -->
+  <header class="nav" id="nav">
+    <a class="nav__brand" href="index.html">
+      <span class="nav__mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>
+      </span>
+      <span>Athenaeum<em>Library OS</em></span>
+    </a>
+    <nav class="nav__links">
+      <a class="nav__link" href="index.html">Home</a>
+      <a class="nav__link" href="user_portal.html">Catalogue</a>
+      <a class="nav__link" href="buy_book.html">Requests</a>
+      <a class="nav__link" href="admin_login.html">Admin</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button>
+      <a class="btn btn--sm btn--gold" href="usr_login.html">Sign in</a>
+      <button class="nav__burger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section class="hero" data-spotlight>
+      <canvas id="dust"></canvas>
+      <div class="wrap hero__grid">
+        <div class="hero__copy">
+          <span class="hero__eyebrow"><i></i> Session 2026 · Open now</span>
+          <h1>
+            <span class="line"><span>Every book</span></span>
+            <span class="line"><span>finds its <em>reader</em>.</span></span>
+          </h1>
+          <p class="hero__lede">
+            A cinematic library management portal — browse the catalogue in 3D, borrow in one click,
+            track due dates, fines and your reading list. Pure HTML, CSS and JavaScript.
+          </p>
+          <div class="hero__cta">
+            <a class="btn btn--gold" href="usr_login.html">
+              Enter as reader
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn--ghost" href="admin_login.html">Admin console</a>
+          </div>
+          <div class="hero__meta">
+            <div><b id="m-titles">0</b><span>Titles</span></div>
+            <div><b id="m-copies">0</b><span>Volumes</span></div>
+            <div><b>14</b><span>Day loans</span></div>
+            <div><b>₹2</b><span>Per late day</span></div>
+          </div>
+        </div>
+
+        <div class="stage" aria-hidden="true">
+          <div class="stage__glow"></div>
+          <div class="stage__shadow"></div>
+          <span class="stage__label">Now on the rotating shelf</span>
+          <span class="stage__label stage__label2">Hover to pause</span>
+          <div class="ring" id="ring"></div>
+        </div>
+      </div>
+
+      <div class="hero__scroll"><span>Scroll</span><i></i></div>
+    </section>
+
+    <!-- ============ TICKER ============ -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker__track" id="ticker"></div>
+    </div>
+
+    <!-- ============ STATS ============ -->
+    <section class="section section--tight">
+      <div class="wrap">
+        <div class="stats">
+          <div class="stat" data-reveal style="--i:0" data-tilt="7">
+            <b data-count="14" data-suffix="+">0</b><i></i><span>Curated titles</span>
+          </div>
+          <div class="stat" data-reveal style="--i:1" data-tilt="7">
+            <b data-count="59" data-suffix="">0</b><i></i><span>Volumes in stock</span>
+          </div>
+          <div class="stat" data-reveal style="--i:2" data-tilt="7">
+            <b data-count="6" data-suffix="">0</b><i></i><span>Subjects covered</span>
+          </div>
+          <div class="stat" data-reveal style="--i:3" data-tilt="7">
+            <b data-count="99" data-suffix="%">0</b><i></i><span>Uptime, offline-first</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FEATURES ============ -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head section-head--center" data-reveal>
+          <span class="eyebrow">What's inside</span>
+          <h2>Built like a flagship product</h2>
+          <p class="lede" style="margin-inline:auto">Every screen is animated, every action is instant. No frameworks, no build step — just the open web.</p>
+        </div>
+
+        <div class="features">
+          <article class="feature tilt" data-reveal style="--i:0" data-tilt="8">
+            <span class="feature__tag">01</span>
+            <div class="feature__ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+            <div class="tilt__face"><h3>Living catalogue</h3><p>Search instantly, filter by subject chips, and watch cards tilt in 3D as you explore the stacks.</p></div>
+          </article>
+
+          <article class="feature tilt" data-reveal style="--i:1" data-tilt="8">
+            <span class="feature__tag">02</span>
+            <div class="feature__ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v8M8 12h8"/><circle cx="12" cy="12" r="9"/></svg></div>
+            <div class="tilt__face"><h3>One-click borrow</h3><p>Loans, returns and availability counts are enforced live — copies never double-issue.</p></div>
+          </article>
+
+          <article class="feature tilt" data-reveal style="--i:2" data-tilt="8">
+            <span class="feature__tag">03</span>
+            <div class="feature__ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></div>
+            <div class="tilt__face"><h3>Due dates &amp; fines</h3><p>Colour-coded countdowns tell you what's due soon; overdue loans accrue ₹2/day automatically.</p></div>
+          </article>
+
+          <article class="feature tilt" data-reveal style="--i:3" data-tilt="8">
+            <span class="feature__tag">04</span>
+            <div class="feature__ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"/></svg></div>
+            <div class="tilt__face"><h3>Reading list</h3><p>Star any title and track it as <em>want → reading → finished</em>, right from your shelf.</p></div>
+          </article>
+
+          <article class="feature tilt" data-reveal style="--i:4" data-tilt="8">
+            <span class="feature__tag">05</span>
+            <div class="feature__ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6"/><rect x="12" y="7" width="3" height="10"/><rect x="17" y="13" width="3" height="4"/></svg></div>
+            <div class="tilt__face"><h3>Admin analytics</h3><p>Live counters, subject distribution charts and an overdue watchlist on one dashboard.</p></div>
+          </article>
+
+          <article class="feature tilt" data-reveal style="--i:5" data-tilt="8">
+            <span class="feature__tag">06</span>
+            <div class="feature__ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+            <div class="tilt__face"><h3>Request a title</h3><p>Missing a book? File a request and the librarian sees it land in the admin inbox instantly.</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap"><div class="divider-dots"></div></div>
+
+    <!-- ============ SHELF PREVIEW ============ -->
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head" data-reveal>
+          <span class="eyebrow">On the shelves</span>
+          <h2>A sample of the collection</h2>
+          <p class="lede">Drag the shelf sideways — every spine is rendered from live catalogue data.</p>
+        </div>
+        <div class="shelf" id="shelf" data-reveal="zoom"></div>
+        <div style="margin-top:.5rem" data-reveal>
+          <a class="btn" href="usr_login.html">Browse the full catalogue</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STEPS ============ -->
+    <section class="section section--tight">
+      <div class="wrap">
+        <div class="section-head section-head--center" data-reveal>
+          <span class="eyebrow">How it works</span>
+          <h2>Three steps to your next read</h2>
+        </div>
+        <div class="steps">
+          <div class="step" data-reveal style="--i:0">
+            <div class="step__num">01</div>
+            <h3>Create your card</h3>
+            <p>Register with your roll number and email — your digital library card is ready in seconds.</p>
+          </div>
+          <div class="step" data-reveal style="--i:1">
+            <div class="step__num">02</div>
+            <h3>Reserve a volume</h3>
+            <p>Search the stacks, check availability and borrow. A 14-day loan is recorded instantly.</p>
+          </div>
+          <div class="step" data-reveal style="--i:2">
+            <div class="step__num">03</div>
+            <h3>Return &amp; repeat</h3>
+            <p>Return from your shelf before the due date, keep fines at zero, and start the next one.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CTA ============ -->
+    <section class="section">
+      <div class="wrap">
+        <div class="cta-band" data-reveal="zoom">
+          <span class="eyebrow" style="color:#e9c46a">Doors are open</span>
+          <h2>Your next chapter is one click away</h2>
+          <p>Sign in as a reader to borrow, or step into the admin console to manage the entire collection.</p>
+          <div class="btn-row">
+            <a class="btn btn--gold" href="usr_login.html">Reader sign in</a>
+            <a class="btn btn--ghost" href="admin_login.html">Admin console</a>
+            <a class="btn btn--ghost" href="buy_book.html">Request a book</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer__grid">
+        <div>
+          <a class="nav__brand" href="index.html">
+            <span class="nav__mark">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>
+            </span>
+            <span>Athenaeum<em>Library OS</em></span>
+          </a>
+          <p class="footer__brandline">A grand, offline-first library management portal. HTML, CSS and JavaScript only — no frameworks, no purple gradients.</p>
+        </div>
+        <div>
+          <h4>Portal</h4>
+          <a href="index.html">Home</a>
+          <a href="usr_login.html">Reader sign in</a>
+          <a href="admin_login.html">Admin console</a>
+          <a href="user_portal.html">Catalogue</a>
+        </div>
+        <div>
+          <h4>Library</h4>
+          <a href="buy_book.html">Request a title</a>
+          <a href="add_book.html">Add a book</a>
+          <a href="admin_portal.html">Dashboard</a>
+          <a href="404.html">Lost &amp; found</a>
+        </div>
+        <div>
+          <h4>Demo access</h4>
+          <a href="admin_login.html">admin@gmail.com</a>
+          <a href="admin_login.html">admin@123</a>
+          <a href="usr_login.html">student@demo.dev</a>
+          <a href="usr_login.html">demo1234</a>
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <span>© 2026 Athenaeum Library OS · Built with plain web technology</span>
+        <span>Data lives in your browser · <a href="#" id="reset-data" style="display:inline;color:var(--gold)">Reset demo data</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toaster" aria-live="polite"></div>
+</body>
+</html>

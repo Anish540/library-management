@@ -1,0 +1,57 @@
+/* ============================================================
+   REQUESTS — ask the librarian for a new title + desk cards
+   ============================================================ */
+
+.req-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:1.6rem;align-items:start;margin-top:1.6rem}
+.req-form{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(1.4rem,3vw,2.1rem);box-shadow:var(--shadow-1)}
+.req-form h2{font-size:1.45rem;margin-bottom:.3rem}
+.req-form .sub{font-size:.88rem;color:var(--muted);margin-bottom:1.5rem}
+.priority-row{display:flex;gap:.6rem;flex-wrap:wrap;margin:.2rem 0 .4rem}
+.priority-row label{cursor:pointer}
+.priority-row input{position:absolute;opacity:0;pointer-events:none}
+.priority-row span{
+  display:inline-block;padding:.5rem 1.1rem;border-radius:999px;border:1.5px solid var(--line);
+  font-size:.8rem;font-weight:600;transition:all .3s var(--ease);
+}
+.priority-row input:checked + span{
+  background:var(--accent);border-color:var(--accent);color:var(--accent-text);
+  transform:translateY(-2px);box-shadow:0 8px 18px rgba(20,83,45,.25);
+}
+.priority-row label:hover span{transform:translateY(-2px);border-color:var(--gold)}
+
+.my-reqs{display:grid;gap:.9rem}
+.my-req{
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--gold);
+  border-radius:var(--r-md);padding:1.05rem 1.2rem;box-shadow:var(--shadow-1);
+  transition:transform .4s var(--ease),box-shadow .4s;
+  animation:card-in .5s var(--ease) both;
+}
+.my-req:hover{transform:translateX(6px);box-shadow:var(--shadow-2)}
+.my-req h4{font-family:var(--f-display);font-size:1.05rem}
+.my-req p{font-size:.84rem;color:var(--muted);margin-top:.2rem}
+.my-req .row{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.6rem;align-items:center}
+
+/* desk / team cards */
+.desk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.4rem;margin-top:1.6rem}
+.desk-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:1.8rem 1.5rem;text-align:center;box-shadow:var(--shadow-1);position:relative;overflow:hidden;
+}
+.desk-card::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:56px;
+  background:linear-gradient(135deg,var(--forest),#0d3b21);opacity:.9;
+}
+.desk-card .ini{
+  position:relative;width:76px;height:76px;margin:1.4rem auto 1rem;border-radius:24px;
+  display:grid;place-items:center;font-family:var(--f-display);font-size:1.7rem;color:#12100a;
+  background:linear-gradient(150deg,#e9c46a,#a97c1e);
+  box-shadow:0 16px 30px rgba(0,0,0,.28);transform:rotateX(10deg);
+  transition:transform .55s var(--ease-back);
+}
+.desk-card:hover .ini{transform:rotateX(0) rotateY(-16deg) scale(1.06)}
+.desk-card h3{font-size:1.15rem}
+.desk-card .role{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.desk-card p{font-size:.85rem;color:var(--muted);margin:.7rem 0 .9rem}
+.desk-card a{font-size:.85rem;font-weight:600;color:var(--gold)}
+
+@media (max-width:900px){.req-grid{grid-template-columns:1fr}}
