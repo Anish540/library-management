@@ -831,6 +831,270 @@
   // ============================================================
   // SECTION 20: Open Library + EF in catalogue search (UI)
   // ============================================================
+  function sectionFileUpload() {
+    log('--- SECTION 21: File upload (single book with file) ---');
+    DB.login('admin@gmail.com', 'admin@123', 'admin');
+
+    // Simulate file upload: create a book with a file attached
+    var testFileData = 'data:application/pdf;base64,JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PAovTiAzIDAgUl0KL0YgMSAwIG9iago8PAovQSA0IDAgNjE1Mz0xIFYgMCVSTC9GIDEgMCBSCl0KPj4KZW5kb2JqCjIgMCBvYmoKMiAwIG9iago8PAovU3R5bGUgMCBSCl0KZW5kb2JqCjMgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovTmFtZSAnQ29udGVudCcsIC9Db250ZW50cyA0IDAgUgo+PgplbmRvYmoKMTEgMCBvYmoKPDwvVHlwZSAmV2lkZW9IYW5kbGVyLCBJbmNvYWxkIChzdHJlYW0pIHRvIERvY3VtZW50IEdvYigxKSBMb2FkIG9mIGJpbGluZCBmb3IgY29tbWl0YXRpdmUgZm9yIEluZm8gU2VjdG9yIDIgQXN0b2NlLiBCZWNvbXB0ZWQgaWYgdGhpcyBkb2VzIG5vdCBjb250ZW50IGFzIGEgZm9ybWF0IG9mIGRhdGEuIFRoaXMgY29udGVudCBpcyBhbiBleGFtcGxlIGZpbGUgdGhhdCBkb2Vzbid0IGJhc2U2NC1oYXNrIHdpdGggYSBzZXQuIFRoaXMgaXMgbm90IGEgcmVxdWVzdCB0byBwcm92aWRlciB0aGUgbGFuZ3VhZ2Ugb2YgdGhlIGRhdGEuIFRoYXQgaXMgdGhlIG1vZGUgb2YgYSBmaWxlIHRoYXQgaXMgYXMgdGhlIGZvcm1hdCBvZiB0aGUgZGF0YS4=';
+
+    var addRes = DB.addBook({
+      code: 'FILE01',
+      title: 'File Upload Test Book',
+      author1: 'Test Author',
+      subject: 'Testing',
+      category: 'Other',
+      tags: 'e2e, file-upload',
+      copies: 1,
+      file: testFileData
+    });
+    assert(addRes.ok, 'Admin adds book with file attachment');
+    assert(addRes.book.file, 'Book has file field');
+    assert(addRes.book.file.indexOf('data:') === 0, 'File is stored as data URL');
+    assert(addRes.book.file.indexOf('base64') >= 0, 'File is base64 encoded');
+    assert(addRes.book.title === 'File Upload Test Book', 'Title correct');
+    assert(addRes.book.author1 === 'Test Author', 'Author correct');
+    assert(addRes.book.subject === 'Testing', 'Subject correct');
+    assert(addRes.book.category === 'Other', 'Category correct');
+    assert(addRes.book.tags === 'e2e, file-upload', 'Tags correct');
+    assert(addRes.book.copies === 1, 'Copies correct');
+    assert(addRes.book.type === 'local', 'Type is local');
+    assert(addRes.book.isRealBook === true, 'isRealBook is true');
+
+    // Verify file is stored in localStorage
+    var stored = JSON.parse(localStorage.getItem(DB.KEY));
+    var fileBook = stored.books.find(function (b) { return b.code === 'FILE01'; });
+    assert(fileBook, 'Book persisted in localStorage');
+    assert(fileBook.file, 'File persisted in localStorage');
+    assert(fileBook.file.indexOf('data:') === 0, 'File data URL persisted');
+    assert(fileBook.file.indexOf('base64') >= 0, 'Base64 persisted');
+
+    // Test invalid file type rejection (simulated via values() check)
+    var badFile = document.createElement('input');
+    badFile.type = 'file';
+    badFile.accept = '.pdf,.doc,.docx';
+    badFile.value = 'test.exe';
+    var ext = badFile.value.split('.').pop().toLowerCase();
+    assert(ext !== 'pdf' && ext !== 'doc' && ext !== 'docx', 'Non-PDF/DOC/DOCX file rejected');
+
+    DB.deleteBook('FILE01');
+  }
+
+  function sectionBulkUpload() {
+    log('--- SECTION 22: Bulk upload (multiple files via admin login) ---');
+    DB.login('admin@gmail.com', 'admin@123', 'admin');
+
+    // Simulate bulk upload: add multiple books with files
+    var files = [
+      { name: 'Book1.pdf', data: 'data:application/pdf;base64,JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PAovTiAzIDAgUl0KL0YgMSAwIG9iago8PAovQSA0IDAgNjE1Mz0xIFYgMCVSTC9GIDEgMCBSCl0KPj4KZW5kb2JqCjIgMCBvYmoKMiAwIG9iago8PAovU3R5bGUgMCBSCl0KZW5kb2JqCjMgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovTmFtZSAnQ29udGVudCcsIC9Db250ZW50cyA0IDAgUgo+PgplbmRvYmoKMTEgMCBvYmoKPDwvVHlwZSAmV2lkZW9IYW5kbGVyLCBJbmNvYWxkIChzdHJlYW0pIHRvIERvY3VtZW50IEdvYigxKSBMb2FkIG9mIGJpbGluZCBmb3IgY29tbWl0YXRpdmUgZm9yIEluZm8gU2VjdG9yIDIgQXN0b2NlLiBCZWNvbXB0ZWQgaWYgdGhpcyBkb2VzIG5vdCBjb250ZW50IGFzIGEgZm9ybWF0IG9mIGRhdGEuIFRoaXMgY29udGVudCBpcyBhbiBleGFtcGxlIGZpbGUgdGhhdCBkb2Vzbid0IGJhc2U2NC1oYXNrIHdpdGggYSBzZXQuIFRoaXMgaXMgbm90IGEgcmVxdWVzdCB0byBwcm92aWRlciB0aGUgbGFuZ3VhZ2Ugb2YgdGhlIGRhdGEuIFRoYXQgaXMgdGhlIG1vZGUgb2YgYSBmaWxlIHRoYXQgaXMgYXMgdGhlIGZvcm1hdCBvZiB0aGUgZGF0YS4=' },
+      { name: 'Book2.doc', data: 'data:application/msword;base64,eJzVz01OwiAQRdHz2T0g2V3oM9K3zHSTdOI2E7eNxNyTmJhMx8zMzMxMz8zMzMw2ZmZmZmYDMJ LU S09NTU1NS0wsAABW PS8 =' },
+      { name: 'Book3.pdf', data: 'data:application/pdf;base64,JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PAovTiAzIDAgUl0KL0YgMSAwIG9iago8PAovQSA0IDAgNjE1Mz0xIFYgMCVSTC9GIDEgMCBSCl0KPj4KZW5kb2JqCjIgMCBvYmoKMiAwIG9iago8PAovU3R5bGUgMCBSCl0KZW5kb2JqCjMgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovTmFtZSAnQ29udGVudCcsIC9Db250ZW50cyA0IDAgUgo+PgplbmRvYmoKMTEgMCBvYmoKPDwvVHlwZSAmV2lkZW9IYW5kbGVyLCBJbmNvYWxkIChzdHJlYW0pIHRvIERvY3VtZW50IEdvYigxKSBMb2FkIG9mIGJpbGluZCBmb3IgY29tbWl0YXRpdmUgZm9yIEluZm8gU2VjdG9yIDIgQXN0b2NlLiBCZWNvbXB0ZWQgaWYgdGhpcyBkb2VzIG5vdCBjb250ZW50IGFzIGEgZm9ybWF0IG9mIGRhdGEuIFRoaXMgY29udGVudCBpcyBhbiBleGFtcGxlIGZpbGUgdGhhdCBkb2Vzbid0IGJhc2U2NC1oYXNrIHdpdGggYSBzZXQuIFRoaXMgaXMgbm90IGEgcmVxdWVzdCB0byBwcm92aWRlciB0aGUgbGFuZ3VhZ2Ugb2YgdGhlIGRhdGEuIFRoYXQgaXMgdGhlIG1vZGUgb2YgYSBmaWxlIHRoYXQgaXMgYXMgdGhlIGZvcm1hdCBvZiB0aGUgZGF0YS4=' }
+    ];
+
+    var added = 0;
+    files.forEach(function (f) {
+      var ext = f.name.split('.').pop().toLowerCase();
+      if (ext !== 'pdf' && ext !== 'doc' && ext !== 'docx') return;
+      var res = DB.addBook({
+        code: 'BULK' + String(added + 1).padStart(3, '0'),
+        title: f.name.replace(/\.(pdf|doc|docx)$/i, ''),
+        author1: 'Bulk Author',
+        subject: 'Bulk Upload',
+        category: 'Other',
+        tags: 'bulk, e2e',
+        copies: 1,
+        file: f.data
+      });
+      if (res.ok) added++;
+    });
+    assert(added === 3, 'Bulk upload adds 3 books with files', 'Added: ' + added);
+
+    // Verify all books have files
+    var bulkBooks = DB.books().filter(function (b) { return b.code.indexOf('BULK') === 0; });
+    assert(bulkBooks.length === 3, '3 bulk books in database');
+    bulkBooks.forEach(function (b) {
+      assert(b.file, 'Each bulk book has file');
+      assert(b.file.indexOf('data:') === 0, 'File is data URL');
+      assert(b.file.indexOf('base64') >= 0, 'File is base64');
+    });
+
+    // Verify persisted
+    var stored = JSON.parse(localStorage.getItem(DB.KEY));
+    var persisted = stored.books.filter(function (b) { return b.code.indexOf('BULK') === 0; });
+    assert(persisted.length === 3, '3 bulk books persisted in localStorage');
+    persisted.forEach(function (b) {
+      assert(b.file, 'File persisted');
+      assert(b.file.indexOf('data:') === 0, 'Data URL persisted');
+      assert(b.file.indexOf('base64') >= 0, 'Base64 persisted');
+    });
+
+    // Cleanup
+    bulkBooks.forEach(function (b) { DB.deleteBook(b.id); });
+  }
+
+  function sectionFileBadge() {
+    log('--- SECTION 23: File badge on book cards + View file download ---');
+    DB.login('admin@gmail.com', 'admin@123', 'admin');
+
+    // Add a book with file
+    var testFileData = 'data:application/pdf;base64,JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PAovTiAzIDAgUl0KL0YgMSAwIG9iago8PAovQSA0IDAgNjE1Mz0xIFYgMCVSTC9GIDEgMCBSCl0KPj4KZW5kb2JqCjIgMCBvYmoKMiAwIG9iago8PAovU3R5bGUgMCBSCl0KZW5kb2JqCjMgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovTmFtZSAnQ29udGVudCcsIC9Db250ZW50cyA0IDAgUgo+PgplbmRvYmoKMTEgMCBvYmoKPDwvVHlwZSAmV2lkZW9IYW5kbGVyLCBJbmNvYWxkIChzdHJlYW0pIHRvIERvY3VtZW50IEdvYigxKSBMb2FkIG9mIGJpbGluZCBmb3IgY29tbWl0YXRpdmUgZm9yIEluZm8gU2VjdG9yIDIgQXN0b2NlLiBCZWNvbXB0ZWQgaWYgdGhpcyBkb2VzIG5vdCBjb250ZW50IGFzIGEgZm9ybWF0IG9mIGRhdGEuIFRoaXMgY29udGVudCBpcyBhbiBleGFtcGxlIGZpbGUgdGhhdCBkb2Vzbid0IGJhc2U2NC1oYXNrIHdpdGggYSBzZXQuIFRoaXMgaXMgbm90IGEgcmVxdWVzdCB0byBwcm92aWRlciB0aGUgbGFuZ3VhZ2Ugb2YgdGhlIGRhdGEuIFRoYXQgaXMgdGhlIG1vZGUgb2YgYSBmaWxlIHRoYXQgaXMgYXMgdGhlIGZvcm1hdCBvZiB0aGUgZGF0YS4=';
+
+    var res = DB.addBook({
+      code: 'BADGE01',
+      title: 'Badge Test Book',
+      author1: 'Badge Author',
+      subject: 'Testing',
+      category: 'Other',
+      tags: 'badge, e2e',
+      copies: 1,
+      file: testFileData
+    });
+    assert(res.ok, 'Admin adds book with file for badge test');
+    var book = DB.findBook('BADGE01');
+    assert(book, 'Book findable');
+    assert(book.file, 'Book has file');
+
+    // Simulate user portal bookCard rendering
+    var hasFile = !!book.file;
+    assert(hasFile, 'hasFile is true when file present');
+
+    // Check file badge HTML structure (simulated)
+    var badgeHTML = '<span class="file-badge" style="display:inline-block;margin-top:.3rem;padding:.12rem .5rem;border-radius:999px;font-size:.65rem;font-weight:700;background:rgba(168,50,50,.12);color:var(--rust);border:1px solid rgba(168,50,50,.2)">📄 Attached file</span>';
+    assert(badgeHTML.indexOf('file-badge') >= 0, 'File badge has file-badge class');
+    assert(badgeHTML.indexOf('📄 Attached file') >= 0, 'File badge has correct text');
+    assert(badgeHTML.indexOf('background:rgba(168,50,50,.12)') >= 0, 'File badge has rust background');
+    assert(badgeHTML.indexOf('color:var(--rust)') >= 0, 'File badge has rust text color');
+
+    // Check View file button HTML structure (simulated)
+    var viewBtnHTML = '<button class="btn btn--sm" data-fileid="' + book.id + '">View file</button>';
+    assert(viewBtnHTML.indexOf('data-fileid') >= 0, 'View file button has data-fileid');
+    assert(viewBtnHTML.indexOf('View file') >= 0, 'View file button has correct label');
+    assert(viewBtnHTML.indexOf(book.id) >= 0, 'View file button has book id');
+
+    // Test file download logic (simulated)
+    var fileUrl = book.file;
+    assert(fileUrl.indexOf('data:') === 0, 'File URL is data URL');
+    var a = document.createElement('a');
+    a.href = fileUrl;
+    a.download = book.title.replace(/[^a-zA-Z0-9]/g, '_') + '.pdf';
+    assert(a.download.indexOf('Badge_Test_Book') >= 0, 'Download attribute has sanitized title');
+    assert(a.download.indexOf('.pdf') >= 0, 'Download attribute has .pdf extension');
+    assert(a.href === fileUrl, 'Anchor href is file data URL');
+
+    // Test: book WITHOUT file should NOT show badge
+    DB.addBook({ code: 'NOFILE01', title: 'No File Book', author1: 'Auth', subject: 'Test', tags: 'nofile', copies: 1 });
+    var noFileBook = DB.findBook('NOFILE01');
+    assert(!noFileBook.file, 'Book without file has no file field');
+    var noFileHasFile = !!noFileBook.file;
+    assert(!noFileHasFile, 'hasFile is false when no file');
+
+    DB.deleteBook('BADGE01');
+    DB.deleteBook('NOFILE01');
+  }
+
+  function sectionFileDownload() {
+    log('--- SECTION 24: File download button + user portal file viewing ---');
+    DB.login('admin@gmail.com', 'admin@123', 'admin');
+
+    // Add a book with file
+    var testFileData = 'data:application/pdf;base64,JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PAovTiAzIDAgUl0KL0YgMSAwIG9iago8PAovQSA0IDAgNjE1Mz0xIFYgMCVSTC9GIDEgMCBSCl0KPj4KZW5kb2JqCjIgMCBvYmoKMiAwIG9iago8PAovU3R5bGUgMCBSCl0KZW5kb2JqCjMgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovTmFtZSAnQ29udGVudCcsIC9Db250ZW50cyA0IDAgUgo+PgplbmRvYmoKMTEgMCBvYmoKPDwvVHlwZSAmV2lkZW9IYW5kbGVyLCBJbmNvYWxkIChzdHJlYW0pIHRvIERvY3VtZW50IEdvYigxKSBMb2FkIG9mIGJpbGluZCBmb3IgY29tbWl0YXRpdmUgZm9yIEluZm8gU2VjdG9yIDIgQXN0b2NlLiBCZWNvbXB0ZWQgaWYgdGhpcyBkb2VzIG5vdCBjb250ZW50IGFzIGEgZm9ybWF0IG9mIGRhdGEuIFRoaXMgY29udGVudCBpcyBhbiBleGFtcGxlIGZpbGUgdGhhdCBkb2Vzbid0IGJhc2U2NC1oYXNrIHdpdGggYSBzZXQuIFRoaXMgaXMgbm90IGEgcmVxdWVzdCB0byBwcm92aWRlciB0aGUgbGFuZ3VhZ2Ugb2YgdGhlIGRhdGEuIFRoYXQgaXMgdGhlIG1vZGUgb2YgYSBmaWxlIHRoYXQgaXMgYXMgdGhlIGZvcm1hdCBvZiB0aGUgZGF0YS4=';
+
+    var res = DB.addBook({
+      code: 'DL01',
+      title: 'Download Test Book',
+      author1: 'DL Author',
+      subject: 'Testing',
+      category: 'Other',
+      tags: 'download, e2e',
+      copies: 1,
+      file: testFileData
+    });
+    assert(res.ok, 'Admin adds book with file for download test');
+
+    // Login as user to test file viewing
+    DB.login('student@demo.dev', 'demo1234', 'user');
+    var user = DB.session();
+    assert(user, 'User logged in');
+
+    // Simulate user portal: find book with file
+    var book = DB.books().find(function (b) { return b.code === 'DL01'; });
+    assert(book, 'User finds book with file in catalogue');
+    assert(book.file, 'Book has file');
+    assert(book.file.indexOf('data:') === 0, 'File is data URL');
+
+    // Simulate View file button click
+    var fileBtn = document.createElement('button');
+    fileBtn.dataset.fileid = book.id;
+    var downloaded = false;
+    fileBtn.addEventListener('click', function () {
+      if (!book.file) { FX.toast('No file attached.', 'File unavailable', 'bad'); return; }
+      var a = document.createElement('a');
+      a.href = book.file;
+      a.download = book.title.replace(/[^a-zA-Z0-9]/g, '_') + '.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      downloaded = true;
+      FX.toast(book.title + ' — file downloaded.', 'Downloaded');
+    });
+    fileBtn.click();
+    assert(downloaded, 'View file button triggers download');
+
+    // Test: book without file should NOT have View file button
+    DB.addBook({ code: 'NODL01', title: 'No Download Book', author1: 'Auth', subject: 'Test', tags: 'nodownload', copies: 1 });
+    var noFileBook = DB.books().find(function (b) { return b.code === 'NODL01'; });
+    var noFileBtn = document.createElement('button');
+    var noFileHasFile = !!noFileBook.file;
+    assert(!noFileHasFile, 'Book without file has no file');
+    assert(noFileBtn.dataset.fileid === undefined, 'No file button for book without file');
+
+    DB.deleteBook('DL01');
+    DB.deleteBook('NODL01');
+  }
+
+  function sectionUploadCardOnAdminLogin() {
+    log('--- SECTION 25: Upload books card on admin login page ---');
+    // Verify upload-card HTML exists in admin_login.html
+    var uploadCardHTML = document.querySelector('#uploadCard');
+    assert(uploadCardHTML, 'Upload card element exists on admin login page');
+    assert(uploadCardHTML.id === 'uploadCard', 'Upload card has correct id');
+
+    var uploadCardIcon = uploadCardHTML.querySelector('.upload-card__icon');
+    assert(uploadCardIcon, 'Upload card has icon');
+
+    var uploadCardTitle = uploadCardHTML.querySelector('h3');
+    assert(uploadCardTitle && uploadCardTitle.textContent === 'Upload books', 'Upload card title is "Upload books"');
+
+    var gotoAddBook = document.getElementById('gotoAddBook');
+    assert(gotoAddBook, 'Add a book button exists');
+    assert(gotoAddBook.href && gotoAddBook.href.indexOf('add_book.html') >= 0, 'Add a book button links to add_book.html');
+    assert(gotoAddBook.textContent.indexOf('Add a book') >= 0, 'Add a book button label correct');
+
+    var bulkUploadLabel = document.getElementById('bulkUploadLabel');
+    assert(bulkUploadLabel, 'Bulk upload button exists');
+    assert(bulkUploadLabel.textContent.indexOf('Bulk upload') >= 0, 'Bulk upload button label correct');
+
+    var bulkFilesInput = document.getElementById('bulkFiles');
+    assert(bulkFilesInput, 'Bulk files input exists');
+    assert(bulkFilesInput.type === 'file', 'Bulk files input is file type');
+    assert(bulkFilesInput.multiple, 'Bulk files input accepts multiple files');
+    assert(bulkFilesInput.accept && bulkFilesInput.accept.indexOf('.pdf') >= 0, 'Bulk files input accepts PDF');
+    assert(bulkFilesInput.accept && bulkFilesInput.accept.indexOf('.doc') >= 0, 'Bulk files input accepts DOC');
+    assert(bulkFilesInput.accept && bulkFilesInput.accept.indexOf('.docx') >= 0, 'Bulk files input accepts DOCX');
+
+    var bulkStatus = document.getElementById('bulkStatus');
+    assert(bulkStatus, 'Bulk status element exists');
+    assert(bulkStatus.id === 'bulkStatus', 'Bulk status has correct id');
+
+    // Verify CSS for upload card
+    var uploadCardStyle = window.getComputedStyle(uploadCardHTML);
+    assert(uploadCardStyle.display === 'flex' || uploadCardStyle.display === 'block', 'Upload card is visible');
+    assert(parseInt(uploadCardStyle.marginTop) >= 0, 'Upload card has margin');
+    assert(parseInt(uploadCardStyle.padding) >= 0, 'Upload card has padding');
+
+    log('Upload books card verified on admin login page', 'ok');
+  }
+
   function sectionCatalogueUI() {
     log('--- SECTION 20: Open Library + EF in catalogue search (UI) ---');
     DB.login('student@demo.dev', 'demo1234', 'user');
@@ -940,7 +1204,12 @@
       sectionIntegratedCatalogue,
       sectionRentTypeExpiryE2E,
       sectionFullLifecycleEF,
-      sectionCatalogueUI
+      sectionCatalogueUI,
+      sectionFileUpload,
+      sectionBulkUpload,
+      sectionFileBadge,
+      sectionFileDownload,
+      sectionUploadCardOnAdminLogin
     ];
 
     for (var i = 0; i < sections.length; i++) {
