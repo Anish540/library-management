@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add a Book · Athenaeum</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/form.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314532d'/%3E%3Cpath d='M9 8h6a3 3 0 0 1 3 3v14a3 3 0 0 0-3-3H9z' fill='%23e9c46a'/%3E%3Cpath d='M23 8h-6a3 3 0 0 0-3 3v14a3 3 0 0 1 3-3h6z' fill='%23f6f1e5'/%3E%3C/svg%3E">
+  <script src="js/store.js" defer></script>
+  <script src="js/fx.js" defer></script>
+  <script src="js/add_book.js" defer></script>
+</head>
+<body>
+
+  <div class="veil" id="veil" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+  <header class="nav" id="nav">
+    <a class="nav__brand" href="index.html">
+      <span class="nav__mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>
+      </span>
+      <span>Athenaeum<em>Catalogue intake</em></span>
+    </a>
+    <nav class="nav__links">
+      <a class="nav__link" href="admin_portal.html">Dashboard</a>
+      <a class="nav__link is-active" href="add_book.html">Add book</a>
+      <a class="nav__link" href="buy_book.html">Requests</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button>
+      <a class="btn btn--sm btn--ghost" href="admin_portal.html">Back to console</a>
+      <button class="nav__burger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="wrap">
+      <section class="app-head" data-reveal>
+        <div>
+          <span class="eyebrow">Catalogue intake</span>
+          <h1>Add a <span>new title</span></h1>
+          <p>Fill in the details and watch the spine come to life on the right. The cover colour is generated from the title — no uploads required.</p>
+        </div>
+        <div class="head-avatar" id="avatar">A<small>Staff</small></div>
+      </section>
+
+      <div class="form-grid">
+        <!-- form -->
+        <form class="form-panel" id="bookForm" novalidate data-reveal="left">
+          <h2>Book details</h2>
+          <p class="sub">All fields marked with a code are required. Tags improve search — separate them with commas.</p>
+
+          <div class="form-row">
+            <div class="field">
+              <input type="number" id="bk_code" placeholder=" " min="1" required>
+              <label for="bk_code">Book code</label>
+              <span class="err" id="bk_code_err"></span>
+            </div>
+            <div class="field field--filled">
+              <input type="number" id="bk_copies" placeholder=" " min="1" value="1">
+              <label for="bk_copies">Total copies</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <input type="text" id="bk_title" placeholder=" " required>
+            <label for="bk_title">Title</label>
+            <span class="err" id="bk_title_err"></span>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <input type="text" id="bk_author1" placeholder=" " required>
+              <label for="bk_author1">Primary author</label>
+              <span class="err" id="bk_author1_err"></span>
+            </div>
+            <div class="field">
+              <input type="text" id="bk_author2" placeholder=" ">
+              <label for="bk_author2">Co-author (optional)</label>
+            </div>
+          </div>
+
+          <div class="field field--select">
+            <select id="bk_subject">
+              <option>Computer Science</option>
+              <option>Physics</option>
+              <option>Biology</option>
+              <option>History</option>
+              <option>Psychology</option>
+              <option>Design</option>
+              <option>Literature</option>
+              <option>Mathematics</option>
+              <option>Strategy</option>
+              <option>Health</option>
+              <option>General</option>
+            </select>
+            <label for="bk_subject">Subject</label>
+          </div>
+
+          <div class="field field--select">
+            <select id="bk_category">
+              <option>Fiction</option>
+              <option>Non-Fiction</option>
+              <option>Academic</option>
+              <option>Reference</option>
+              <option>Children</option>
+              <option>Young Adult</option>
+              <option>Professional</option>
+              <option>Self-Help</option>
+              <option>Biography</option>
+              <option>Poetry</option>
+              <option>Drama</option>
+              <option>Other</option>
+            </select>
+            <label for="bk_category">Category</label>
+          </div>
+
+          <div class="field">
+            <textarea id="bk_tags" placeholder=" "></textarea>
+            <label for="bk_tags">Tags (comma separated)</label>
+            <span class="hint" id="tagHint">0 tags</span>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn--gold" type="submit" id="saveBtn">Add to catalogue</button>
+            <button class="btn btn--ghost" type="button" id="clearBtn">Clear form</button>
+            <a class="btn btn--ghost" href="admin_portal.html">Cancel</a>
+          </div>
+        </form>
+
+        <!-- live preview -->
+        <aside class="preview-pane" data-reveal="right">
+          <span class="eyebrow">Live spine preview</span>
+          <div class="preview-stage">
+            <div class="preview-cover" id="previewCover"></div>
+          </div>
+          <div class="preview-meta">
+            <div><span>Code</span><span id="pvCode">—</span></div>
+            <div><span>Title</span><span id="pvTitle">Untitled</span></div>
+            <div><span>Author</span><span id="pvAuthor">Unknown</span></div>
+            <div><span>Subject</span><span id="pvSubject">Computer Science</span></div>
+            <div><span>Category</span><span id="pvCategory">Other</span></div>
+            <div><span>Copies</span><span id="pvCopies">1</span></div>
+            <div><span>Shelf colour</span><span id="pvColor">—</span></div>
+          </div>
+          <p class="preview-hint">Tip: a distinctive title gives a distinctive spine — the palette is hashed from it.</p>
+        </aside>
+      </div>
+    </div>
+
+    <footer class="footer" style="margin-top:3rem">
+      <div class="wrap footer__bottom" style="margin-top:0;border-top:none">
+        <span>© 2026 Athenaeum Library OS</span>
+        <span><a href="admin_portal.html" style="color:var(--gold)">Dashboard</a> · <a href="index.html" style="color:var(--gold)">Home</a></span>
+      </div>
+    </footer>
+  </main>
+
+  <div class="toaster" aria-live="polite"></div>
+</body>
+</html>

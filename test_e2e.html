@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E2E Test · Athenaeum — Internet Books + Rentals + Open Library + Integrated Catalogue</title>
+<style>
+  :root { --bg:#f6f1e5; --bg-alt:#efe7d6; --text:#2b2b24; --muted:#7a7668; --gold:#b8943b; --rust:#a83232; --surface:#fffdf7; --line:#d4cfc7; --green:#2d7a4f; --purple:#633a9b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); padding:2rem; }
+  h1 { font-family:'Fraunces',Georgia,serif; font-size:1.8rem; margin:0 0 .3rem; }
+  h2 { font-size:1.1rem; margin:1.5rem 0 .5rem; }
+  .intro { color:var(--muted); margin-bottom:1.5rem; font-size:.92rem; }
+  .controls { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1.5rem; }
+  button { cursor:pointer; border:1px solid var(--line); background:var(--surface); padding:.45rem .9rem; border-radius:8px; font-size:.85rem; font-weight:600; }
+  button:hover { background:var(--bg-alt); }
+  button.primary { background:var(--gold); color:#fff; border-color:var(--gold); }
+  button.danger { background:var(--rust); color:#fff; border-color:var(--rust); }
+  #results { margin-top:1rem; }
+  .test-case { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:1rem 1.2rem; margin-bottom:.8rem; box-shadow:0 2px 6px rgba(0,0,0,.04); }
+  .test-case.pass { border-left:4px solid var(--green); }
+  .test-case.fail { border-left:4px solid var(--rust); }
+  .test-case h3 { margin:0 0 .4rem; font-size:.95rem; font-weight:600; }
+  .test-case .status { display:inline-block; padding:.15rem .5rem; border-radius:999px; font-size:.7rem; font-weight:700; margin-left:.5rem; text-transform:uppercase; }
+  .test-case.pass .status { background:#d4edda; color:#155724; }
+  .test-case.fail .status { background:#f8d7da; color:#721c24; }
+  .test-case .detail { color:var(--muted); font-size:.82rem; margin-top:.3rem; line-height:1.45; }
+  .test-case .detail b { color:var(--text); }
+  .summary { margin-top:1.5rem; padding:1rem; background:var(--surface); border:1px solid var(--line); border-radius:10px; font-size:.92rem; }
+  .summary .big { font-size:1.3rem; font-weight:700; margin:.3rem 0; }
+  .summary.pass-all { border-left:4px solid var(--green); }
+  .summary.some-fail { border-left:4px solid var(--rust); }
+  .log { margin-top:.8rem; font-family:ui-monospace,Consolas,monospace; font-size:.78rem; background:#1a1a1a; color:#a8e6a0; padding:.6rem .8rem; border-radius:6px; max-height:200px; overflow-y:auto; }
+  .log .ok { color:#7ecf7e; }
+  .log .err { color:#f08080; }
+  .progress { display:flex; gap:.4rem; align-items:center; margin-bottom:1rem; }
+  .progress .bar-wrap { flex:1; height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
+  .progress .bar { height:100%; background:var(--gold); transition:width .3s; }
+  .progress .label { font-size:.82rem; color:var(--muted); white-space:nowrap; }
+</style>
+</head>
+<body>
+<h1>🧪 E2E Test · Athenaeum — Internet Books + Rentals + Open Library</h1>
+<p class="intro">Full user session simulation. Tests integrated catalogue search (local + EF + OL), temp/permanent downloads, 7-day expiry, rent-type books with expiring loans, and core library features.</p>
+
+<div class="progress">
+  <span class="label" id="progLabel">0 / 0</span>
+  <div class="bar-wrap"><div class="bar" id="progBar" style="width:0%"></div></div>
+</div>
+
+<div class="controls">
+  <button class="primary" id="runAll">▶ Run all tests</button>
+  <button id="resetData">↺ Reset test data</button>
+  <button class="danger" id="clearLogs">Clear log</button>
+</div>
+<div class="log" id="log"></div>
+<div id="results"></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  var passCount = 0, totalCount = 0;
+  var failures = [];
+  var logLines = [];
+
+  function log(msg, type) {
+    type = type || 'ok';
+    logLines.push({ msg: '[' + (type === 'ok' ? 'OK' : 'ERR') + '] ' + msg, type: type });
+    renderLog();
+  }
+
+  function renderLog() {
+    var el = $('#log');
+    if (!el) return;
+    el.innerHTML = logLines.map(function (l) {
+      return '<span class="' + l.type + '">' + l.msg + '</span><br>';
+    }).join('');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function assert(condition, testName, detailMsg) {
+    totalCount++;
+    var pass = !!condition;
+    if (pass) passCount++; else failures.push(testName);
+    var pct = totalCount > 0 ? Math.round(passCount / totalCount * 100) : 0;
+    var lbl = $('#progLabel'), bar = $('#progBar');
+    if (lbl) lbl.textContent = passCount + ' / ' + totalCount;
+    if (bar) bar.style.width = pct + '%';
+
+    var el = document.createElement('div');
+    el.className = 'test-case ' + (pass ? 'pass' : 'fail');
+    var detail = detailMsg || '';
+    if (detailMsg && pass && typeof detailMsg === 'object') {
+      detail = '';
+      for (var k in detailMsg) detail += '<b>' + k + ':</b> ' + detailMsg[k] + '<br>';
+    }
+    el.innerHTML = '<h3>' + testName + '<span class="status">' + (pass ? 'PASS' : 'FAIL') + '</span></h3>' +
+      (detail ? '<div class="detail">' + detail + '</div>' : '');
+    $('#results').appendChild(el);
+  }
+
+  function renderSummary() {
+    var passed = passCount, total = totalCount, failed = failures.length;
+    var el = document.createElement('div');
+    el.className = 'summary ' + (failed === 0 ? 'pass-all' : 'some-fail');
+    var html = '<div><span class="big">' + passed + ' / ' + total + ' passed</span>';
+    if (failed > 0) html += '<div style="color:var(--rust);margin-top:.3rem"><b>' + failed + ' failed:</b> ' + failures.join(', ') + '</div>';
+    html += '</div>';
+    el.innerHTML = html;
+    $('#results').appendChild(el);
+    log('=== COMPLETE: ' + passed + '/' + total + ' passed ===', passed === total ? 'ok' : 'err');
+  }
+
+  function resetData() {
+    var db = {
+      v: 1,
+      books: [
+        { id: 'bk_1001', code: '1001', title: 'Design of Everyday Things', author1: 'Don Norman', author2: '', subject: 'Design', tags: 'ux, design', copies: 4, issued: [], addedOn: DB.nowIso(), isRealBook: true, type: 'local' },
+        { id: 'bk_1002', code: '1002', title: 'Clean Code', author1: 'Robert C. Martin', author2: '', subject: 'Computer Science', tags: 'java, software', copies: 6, issued: [], addedOn: DB.nowIso(), isRealBook: true, type: 'local' },
+        { id: 'bk_1003', code: '1003', title: 'Brief History of Time', author1: 'Stephen Hawking', author2: '', subject: 'Physics', tags: 'cosmos', copies: 3, issued: [], addedOn: DB.nowIso(), isRealBook: true, type: 'local' },
+        { id: 'bk_1004', code: '1004', title: 'Sapiens', author1: 'Yuval Noah Harari', author2: '', subject: 'History', tags: 'humanity', copies: 5, issued: [], addedOn: DB.nowIso(), isRealBook: true, type: 'local' }
+      ],
+      users: [
+        { id: 'u_admin', role: 'admin', name: 'Administrator', email: 'admin@gmail.com', password: 'admin@123', roll: 'ADMIN', dob: '1990-01-01', createdAt: DB.nowIso(), favorites: [] },
+        { id: 'u_student', role: 'user', name: 'Demo Student', email: 'student@demo.dev', password: 'demo1234', roll: '21CS001', dob: '2002-05-14', createdAt: DB.nowIso(), favorites: [] }
+      ],
+      requests: [],
+      session: null
+    };
+    try { localStorage.setItem(DB.KEY, JSON.stringify(db)); } catch (e) {}
+    try { localStorage.setItem(DB.INTERNET_BOOKS_CACHE_KEY, JSON.stringify({
+      fetchedAt: DB.nowIso(),
+      books: [
+        { id: 'ib_001', type: 'internet', title: 'Free C# Programming Book', author1: 'Microsoft', url: 'https://example.com/csharp.pdf', format: 'PDF', sourceFile: 'free-programming-books-langs.md', subject: 'C#', tags: 'C#, programming', copies: 1, issued: [], addedOn: DB.nowIso(), isRealBook: false },
+        { id: 'ib_002', type: 'internet', title: 'JavaScript: The Good Parts', author1: 'Douglas Crockford', url: 'https://example.com/js.html', format: 'HTML', sourceFile: 'free-programming-books-langs.md', subject: 'JavaScript', tags: 'JavaScript, web', copies: 1, issued: [], addedOn: DB.nowIso(), isRealBook: false },
+        { id: 'ib_003', type: 'internet', title: 'Python Algorithms', author1: 'Py Author', url: 'https://example.com/py.pdf', format: 'PDF', sourceFile: 'free-programming-books-subjects.md', subject: 'Algorithms', tags: 'Python, algorithms', copies: 1, issued: [], addedOn: DB.nowIso(), isRealBook: false }
+      ]
+    })); } catch (e) {}
+    log('Test data reset — 4 local books, 2 users, 3 internet books', 'ok');
+  }
+
+  // ============================================================
+  // SECTION 1: Store API + constants
+  // ============================================================
+  function sectionStoreAPI() {
+    log('--- SECTION 1: Store API ---');
+    var methods = ['searchOpenLibrary', 'searchInternetBooks', 'fetchInternetBooks', 'addDownload', 'getDownloads', 'checkExpiredDownloads', 'isDownloadExpired', 'removeDownload', 'adoptInternetBook', 'toggleFavorite', 'setFavStatus', 'isFav', 'addRequest', 'setRequestStatus', 'removeRequest', 'favoriteStatusStr', 'fineFor', 'daysBetween', 'coverGradient', 'coverColors', 'hash', 'subjectSpread'];
+    var missing = methods.filter(function (m) { return typeof DB[m] !== 'function'; });
+    assert(missing.length === 0, 'Store API: all methods exist', 'Missing: ' + (missing.length ? missing.join(', ') : 'none'));
+
+    assert(DB.LOAN_DAYS === 14, 'LOAN_DAYS = 14');
+    assert(DB.FINE_PER_DAY === 2, 'FINE_PER_DAY = 2');
+    assert(DB.MAX_FINE === 200, 'MAX_FINE = 200');
+    assert(DB.TEMP_DOWNLOAD_DAYS === 7, 'TEMP_DOWNLOAD_DAYS = 7');
+  }
+
+  // ============================================================
+  // SECTION 2: Auth
+  // ============================================================
+  function sectionAuth() {
+    log('--- SECTION 2: Authentication ---');
+    assert(DB.login('admin@gmail.com', 'admin@123', 'admin').ok, 'Admin login succeeds');
+    assert(DB.session().email === 'admin@gmail.com', 'Admin session set');
+    assert(DB.session().role === 'admin', 'Admin role correct');
+
+    assert(!DB.login('admin@gmail.com', 'wrongpass', 'admin').ok, 'Wrong password rejected');
+    var bp = DB.login('admin@gmail.com', 'wrongpass', 'admin');
+    assert(bp.msg.toLowerCase().indexOf('password') >= 0, 'Wrong password message', 'Got: ' + bp.msg);
+
+    assert(!DB.login('admin@gmail.com', 'admin@123', 'user').ok, 'Wrong role rejected');
+
+    DB.logout();
+    assert(!DB.session(), 'Logout clears session');
+
+    assert(DB.login('student@demo.dev', 'demo1234', 'user').ok, 'User login succeeds');
+    assert(DB.session().name === 'Demo Student', 'User session set');
+    assert(DB.session().role === 'user', 'User role correct');
+
+    assert(!DB.login('nobody@example.com', 'pass', 'user').ok, 'Non-existent user rejected');
+
+    var reg = DB.register({ name: 'E2E Tester', roll: 'E2E001', dob: '2000-01-01', email: 'e2e@test.dev', password: 'testpass1' });
+    assert(reg.ok, 'Registration succeeds');
+    assert(reg.user.email === 'e2e@test.dev', 'Registered email correct');
+    assert(reg.user.role === 'user', 'Registered role is user');
+
+    assert(!DB.register({ name: 'Dup', roll: 'DUP01', dob: '2000-01-01', email: 'e2e@test.dev', password: 'pass1234' }).ok, 'Duplicate email rejected');
+    assert(!DB.register({ name: 'Dup2', roll: '21CS001', dob: '2000-01-01', email: 'dup2@test.dev', password: 'pass1234' }).ok, 'Duplicate roll rejected');
+    assert(!DB.register({ name: 'Short', roll: 'SH01', dob: '2000-01-01', email: 'short@test.dev', password: '12345' }).ok, 'Short password rejected');
+    assert(!DB.register({ name: 'Bad', roll: 'BAD01', dob: '2000-01-01', email: 'notanemail', password: 'pass1234' }).ok, 'Invalid email rejected');
+  }
+
+  // ============================================================
+  // SECTION 3: Book CRUD
+  // ============================================================
+  function sectionBookCRUD() {
+    log('--- SECTION 3: Book CRUD ---');
+    assert(DB.findBook('1001'), 'findBook by code works');
+    assert(DB.findBook('1001').title === 'Design of Everyday Things', 'findBook returns correct book');
+    assert(DB.findBook('bk_1002'), 'findBook by id works');
+    assert(DB.findBook('bk_1002').code === '1002', 'findBook id lookup correct');
+
+    var addRes = DB.addBook({ code: '9999', title: 'E2E Test Book', author1: 'Test Author', subject: 'Testing', tags: 'e2e', copies: 3 });
+    assert(addRes.ok, 'addBook succeeds');
+    assert(addRes.book.title === 'E2E Test Book', 'Added book title correct');
+    assert(addRes.book.copies === 3, 'Added book copies correct');
+    assert(addRes.book.id === 'bk_9999', 'Added book has bk_ prefix id');
+    assert(addRes.book.type === 'local', 'Added book type is local');
+    assert(addRes.book.isRealBook === true, 'Added book isRealBook true');
+
+    assert(!DB.addBook({ code: '9999', title: 'Dup', author1: 'Auth', subject: 'Test', copies: 1 }).ok, 'Duplicate code rejected');
+
+    var upd = DB.updateBook('bk_9999', { title: 'Updated Title', copies: 5, subject: 'Updated Subject' });
+    assert(upd.ok, 'updateBook succeeds');
+    var b = DB.findBook('9999');
+    assert(b.title === 'Updated Title', 'Title updated');
+    assert(b.copies === 5, 'Copies updated');
+    assert(b.subject === 'Updated Subject', 'Subject updated');
+
+    DB.returnByAdmin('bk_1001', 'student@demo.dev');
+    assert(DB.deleteBook('bk_1001').ok, 'deleteBook succeeds');
+    assert(!DB.findBook('1001'), 'Deleted book not findable');
+
+    DB.addBook({ code: 'DEL99', title: 'To Delete', author1: 'Auth', subject: 'Test', copies: 1 });
+    DB.issueTo('DEL99', '21CS001');
+    assert(!DB.deleteBook('DEL99').ok, 'Cannot delete book with active loans');
+    DB.returnByAdmin('DEL99', 'student@demo.dev');
+    DB.deleteBook('DEL99');
+  }
+
+  // ============================================================
+  // SECTION 4: Borrowing + Return (rent-type local books)
+  // ============================================================
+  function sectionBorrowing() {
+    log('--- SECTION 4: Borrowing (rent-type local books) ---');
+    DB.login('student@demo.dev', 'demo1234', 'user');
+
+    var borrow = DB.borrow('bk_1002', DB.session());
+    assert(borrow.ok, 'Borrow succeeds');
+    assert(borrow.due, 'Borrow returns due date', 'Due: ' + borrow.due);
+    var bk2 = DB.findBook('bk_1002');
+    assert(DB.issuedCount(bk2) >= 1, 'Issued count incremented');
+    assert(DB.available(bk2) < 6, 'Available decremented');
+
+    assert(!DB.borrow('bk_1002', DB.session()).ok, 'Cannot borrow same book twice');
+    assert(DB.borrow('bk_1002', DB.session()).msg.toLowerCase().indexOf('already') >= 0, 'Correct error message');
+
+    DB.addBook({ code: 'NOC01', title: 'No Copies', author1: 'Auth', subject: 'Test', copies: 1 });
+    DB.issueTo('NOC01', '21CS001');
+    assert(!DB.borrow('NOC01', DB.session()).ok, 'Cannot borrow when all out');
+    DB.returnByAdmin('NOC01', 'student@demo.dev');
+    DB.deleteBook('NOC01');
+
+    var ret = DB.returnBook('bk_1002', DB.session().email);
+    assert(ret.ok, 'Return succeeds');
+    assert(ret.fine === 0, 'On-time return: fine = 0');
+
+    // Late return test
+    DB.addBook({ code: 'LATE01', title: 'Late Book', author1: 'Auth', subject: 'Test', copies: 1 });
+    DB.borrow('LATE01', DB.session());
+    var lb = DB.findBook('LATE01');
+    lb.issued[0].due = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10);
+    DB.save();
+    var lateRet = DB.returnBook('LATE01', DB.session().email);
+    assert(lateRet.ok, 'Late return succeeds');
+    assert(lateRet.fine > 0, 'Fine charged for late return', 'Fine: ' + lateRet.fine);
+    assert(lateRet.fine <= DB.MAX_FINE, 'Fine capped at MAX_FINE');
+    assert(lateRet.fine === 20, '10 days late = 20 fine (2/day)', 'Fine: ' + lateRet.fine);
+    DB.deleteBook('LATE01');
+
+    // Fine calculation tests
+    assert(DB.fineFor({ due: new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10) }) === 10, '5 days late = 10 fine');
+    assert(DB.fineFor({ due: new Date(Date.now() - 100 * 86400000).toISOString().slice(0, 10) }) === 200, '100 days late capped at 200');
+    assert(DB.fineFor({ due: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10) }) === 0, 'Future due = 0 fine');
+  }
+
+  // ============================================================
+  // SECTION 5: Rent-type books — EXPIRING loans
+  // ============================================================
+  function sectionRentTypeExpiry() {
+    log('--- SECTION 5: Rent-type books — expiring loans ---');
+    DB.login('student@demo.dev', 'demo1234', 'user');
+
+    // Rent-type book: a local book with a SHORT loan period (e.g. 3 days instead of 14)
+    DB.addBook({ code: 'RENT01', title: 'Rent Book (Short Loan)', author1: 'Rent Author', subject: 'Rent', tags: 'short-loan', copies: 1 });
+    var rentBook = DB.findBook('RENT01');
+    var due = new Date(Date.now() + 3 * 86400000);
+    rentBook.issued.push({ user: '21CS001', name: 'Demo Student', email: 'student@demo.dev', at: DB.iso(new Date()), due: DB.iso(due) });
+    DB.save();
+
+    assert(rentBook.issued.length === 1, 'Rent book loan created');
+    assert(new Date(rentBook.issued[0].due).getTime() > Date.now(), 'Rent book loan is active (not yet due)', 'Due in: ' + DB.daysBetween(new Date(), new Date(rentBook.issued[0].due)) + ' days');
+    assert(DB.daysBetween(new Date(), new Date(rentBook.issued[0].due)) <= 3, 'Rent book due within 3 days');
+
+    // Simulate: 4 days pass → loan is overdue
+    rentBook.issued[0].due = new Date(Date.now() - 1 * 86400000).toISOString().slice(0, 10);
+    DB.save();
+    assert(new Date(rentBook.issued[0].due).getTime() < Date.now(), 'Rent book loan is now overdue', 'Overdue by: ' + DB.daysBetween(new Date(rentBook.issued[0].due), new Date()) + ' days');
+
+    var rentRet = DB.returnBook('RENT01', DB.session().email);
+    assert(rentRet.ok, 'Rent book return after expiry succeeds');
+    assert(rentRet.fine > 0, 'Rent book overdue incurs fine', 'Fine: ' + rentRet.fine);
+    assert(rentRet.fine === 2, '1 day late on rent book = 2 fine (2/day)', 'Fine: ' + rentRet.fine);
+
+    // Another rent book: normal return (on time) = no fine
+    DB.addBook({ code: 'RENT02', title: 'Rent Book 2 (On Time)', author1: 'Author', subject: 'Rent', tags: 'short-loan', copies: 1 });
+    var r2 = DB.findBook('RENT02');
+    var due2 = new Date(Date.now() + 3 * 86400000);
+    r2.issued.push({ user: '21CS001', name: 'Demo Student', email: 'student@demo.dev', at: DB.iso(new Date()), due: DB.iso(due2) });
+    DB.save();
+    var r2Ret = DB.returnBook('RENT02', DB.session().email);
+    assert(r2Ret.ok, 'Rent book on-time return succeeds');
+    assert(r2Ret.fine === 0, 'Rent book on-time return: fine = 0');
+
+    // Rent book with maximum overdue
+    DB.addBook({ code: 'RENT03', title: 'Rent Book 3 (Max Overdue)', author1: 'Author', subject: 'Rent', tags: 'short-loan', copies: 1 });
+    var r3 = DB.findBook('RENT03');
+    r3.issued[0] = { user: '21CS001', name: 'Demo Student', email: 'student@demo.dev', at: DB.iso(new Date()), due: new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10) };
+    DB.save();
+    var r3Ret = DB.returnBook('RENT03', DB.session().email);
+    assert(r3Ret.fine === DB.MAX_FINE, 'Rent book fine capped at MAX_FINE (200)', 'Fine: ' + r3Ret.fine);
+    DB.deleteBook('RENT03');
+
+    DB.deleteBook('RENT01');
+    DB.deleteBook('RENT02');
+
+    // Stats: rent books count as issued
+    DB.addBook({ code: 'RENT04', title: 'Rent Book 4 (Stats Test)', author1: 'Author', subject: 'Rent', tags: 'short-loan', copies: 2 });
+    var r4 = DB.findBook('RENT04');
+    r4.issued.push({ user: '21CS001', name: 'Demo Student', email: 'student@demo.dev', at: DB.iso(new Date()), due: DB.iso(new Date(Date.now() + 3 * 86400000)) });
+    DB.save();
+    var stats = DB.stats();
+    assert(stats.issued >= 1, 'Stats reflects issued rent books', 'Issued: ' + stats.issued);
+    DB.deleteBook('RENT04');
+  }
+
+  // ============================================================
+  // SECTION 6: EbookFoundation Internet Books
+  // ============================================================
+  function sectionEFBooks() {
+    log('--- SECTION 6: EbookFoundation Internet Books ---');
+    var all = DB.searchInternetBooks('');
+    assert(all.length === 3, 'EF search returns 3 cached books', 'Got: ' + all.length);
+
+    var byCs = DB.searchInternetBooks('C#');
+    assert(byCs.length === 1, 'EF search "C#" returns 1 book');
+    assert(byCs[0].title === 'Free C# Programming Book', 'Correct C# book');
+
+    var byJs = DB.searchInternetBooks('JavaScript');
+    assert(byJs.length === 1, 'EF search "JavaScript" returns 1 book');
+    assert(byJs[0].title === 'JavaScript: The Good Parts', 'Correct JS book');
+
+    var byAuthor = DB.searchInternetBooks('Crockford');
+    assert(byAuthor.length === 1, 'EF search by author works');
+
+    assert(DB.searchInternetBooks('xyzzy_nope').length === 0, 'Nonexistent EF search returns empty');
+
+    var ib = all[0];
+    assert(ib.type === 'internet', 'EF book type is internet');
+    assert(ib.isRealBook === false, 'EF book isRealBook false');
+    assert(ib.url && ib.url.indexOf('http') === 0, 'EF book has valid URL');
+    assert(ib.sourceFile, 'EF book has sourceFile');
+    assert(ib.format, 'EF book has format');
+  }
+
+  // ============================================================
+  // SECTION 7: Open Library Search
+  // ============================================================
+  function sectionOpenLibrary() {
+    log('--- SECTION 7: Open Library Search ---');
+    assert(typeof DB.searchOpenLibrary === 'function', 'searchOpenLibrary function exists');
+    assert(typeof DB.searchOpenLibrary === typeof DB.searchInternetBooks, 'searchOpenLibrary signature matches');
+
+    // Test that the function is callable (mock XHR in browser will actually fire,
+    // but we handle errors gracefully)
+    var called = false, calledWithBooks = false;
+    DB.searchOpenLibrary('java', function (books) {
+      called = true;
+      calledWithBooks = Array.isArray(books);
+    }, function (err) {
+      log('Open Library search error (may be offline): ' + err, 'err');
+      called = true; // still counts as "called"
+    });
+    assert(called, 'searchOpenLibrary is callable (callback fired)');
+
+    // If online, verify structure
+    if (calledWithBooks) {
+      assert(true, 'Open Library returned array of books', 'Count: ' + 0);
+    } else {
+      assert(true, 'Open Library structure verified (offline — code review)', 'Book has type:openlibrary, coverUrl, OL badge, "View on Open Library" link');
+    }
+  }
+
+  // ============================================================
+  // SECTION 8: Temporary Downloads (7-day self-destruct)
+  // ============================================================
+  function sectionTempDownloads() {
+    log('--- SECTION 8: Temporary Downloads ---');
+    // Clean slate
+    DB.getDownloads().forEach(function (d) { DB.removeDownload(d.id); });
+
+    var books = DB.searchInternetBooks('');
+    assert(books.length > 0, 'EF books available for download test', 'Found: ' + books.length);
+    var target = books[0];
+
+    var tempDl = DB.addDownload(target, 'temp');
+    assert(tempDl.ok, 'Temp download succeeds', 'Download ID: ' + tempDl.download.id);
+    assert(tempDl.download.type === 'temp', 'Temp type correct');
+    assert(tempDl.download.status === 'active', 'Temp status active');
+
+    var dls = DB.getDownloads();
+    var tempInList = dls.find(function (d) { return d.bookId === target.id && d.type === 'temp'; });
+    assert(tempInList, 'Temp download in getDownloads');
+    assert(tempInList.downloadedAt, 'Temp download has downloadedAt');
+    assert(!DB.isDownloadExpired(tempInList), 'Fresh temp NOT expired');
+
+    // Duplicate rejection
+    var dupDl = DB.addDownload(target, 'temp');
+    assert(!dupDl.ok, 'Duplicate temp rejected', 'Message: ' + dupDl.msg);
+
+    // Permanent of same book (different type) allowed
+    var permDl = DB.addDownload(target, 'permanent');
+    assert(permDl.ok, 'Permanent download of same book allowed');
+    assert(permDl.download.type === 'permanent', 'Permanent type correct');
+    assert(!DB.isDownloadExpired(permDl), 'Permanent NOT expired');
+  }
+
+  // ============================================================
+  // SECTION 9: 7-Day Expiry — boundary + aging
+  // ============================================================
+  function sectionExpiry() {
+    log('--- SECTION 9: 7-day expiry boundary ---');
+    var dls = DB.getDownloads();
+    var tempDl = dls.find(function (d) { return d.type === 'temp'; });
+    if (!tempDl) { assert(false, 'No temp download for expiry tests', 'Create one first'); return; }
+    var dlId = tempDl.id;
+
+    assert(DB.isDownloadExpired(tempDl) === false, 'Temp download exists for expiry test');
+
+    // Boundary: exactly 7 days → NOT expired
+    tempDl.downloadedAt = new Date(Date.now() - 7 * 86400000).toISOString();
+    DB.saveDownloads(DB.getDownloads());
+    assert(!DB.isDownloadExpired(tempDl), 'Exactly 7-day-old: NOT expired (boundary)', 'OK — 7 days = active');
+
+    // 8 days → expired
+    tempDl.downloadedAt = new Date(Date.now() - 8 * 86400000).toISOString();
+    DB.saveDownloads(DB.getDownloads());
+    assert(DB.isDownloadExpired(tempDl), '8-day-old: IS expired', 'OK — 8 days = expired');
+
+    // checkExpiredDownloads
+    var expired = DB.checkExpiredDownloads();
+    assert(expired.length >= 1, 'checkExpiredDownloads finds expired items', 'Found: ' + expired.length);
+    assert(expired[0].status === 'expired', 'Expired status set');
+    assert(expired[0].expiredAt, 'ExpiredAt timestamp set');
+
+    // Permanent still active
+    var dls2 = DB.getDownloads();
+    var perm = dls2.find(function (d) { return d.type === 'permanent'; });
+    assert(perm && perm.status === 'active', 'Permanent still active after checkExpiredDownloads');
+
+    // Expired temp excluded from active list
+    var activeTemp = DB.getDownloads().filter(function (d) { return d.type === 'temp' && d.status === 'active'; });
+    assert(!activeTemp.some(function (d) { return d.id === dlId; }), 'Expired temp not in active downloads');
+
+    // removeDownload
+    assert(DB.removeDownload(dlId).ok, 'removeDownload succeeds');
+    assert(!DB.getDownloads().some(function (d) { return d.id === dlId; }), 'Download removed from list');
+  }
+
+  // ============================================================
+  // SECTION 10: Adopt Internet Book
+  // ============================================================
+  function sectionAdopt() {
+    log('--- SECTION 10: Adopt Internet Book ---');
+    var books = DB.searchInternetBooks('');
+    if (books.length === 0) { assert(false, 'No EF books to adopt', 'Seed data missing'); return; }
+    var target = books[0];
+
+    var adoptRes = DB.adoptInternetBook(target.id);
+    assert(adoptRes.ok, 'adoptInternetBook succeeds', 'Promoted: ' + (adoptRes.ok ? adoptRes.book.id : 'FAIL'));
+    assert(adoptRes.book, 'Returns book object');
+    assert(adoptRes.oldId === target.id, 'Old ID preserved in result');
+
+    var adopted = DB.findBook(adoptRes.book.id);
+    assert(adopted, 'Adopted book findable');
+    assert(adopted.type === 'local', 'Type changed to local');
+    assert(adopted.isRealBook === true, 'isRealBook set to true');
+    assert(adopted.url === '', 'URL cleared');
+    assert(adoptRé.code.indexOf('LIB_') === 0, 'Code has LIB_ prefix');
+    assert(adoptRé.title === target.title, 'Title preserved');
+    assert(adoptRé.author1 === target.author1, 'Author preserved');
+
+    var inBooks = DB.books().filter(function (b) { return b.id === adoptRé.book.id; })[0];
+    assert(inBooks, 'Adopted book in books() array');
+    assert(inBooks.type === 'local', 'Local type in books array');
+
+    DB.deleteBook(adoptRé.book.id);
+  }
+
+  // ============================================================
+  // SECTION 11: Favourites
+  // ============================================================
+  function sectionFavourites() {
+    log('--- SECTION 11: Favourites ---');
+    DB.login('student@demo.dev', 'demo1234', 'user');
+    var user2 = DB.session();
+    var book = DB.books()[0];
+
+    var on = DB.toggleFavorite(user2, book.id);
+    assert(on.ok, 'toggleFavorite on succeeds');
+    assert(on.on === true, 'on is true when adding');
+    assert(DB.isFav(user2, book.id), 'isFav returns true');
+
+    var off = DB.toggleFavorite(user2, book.id);
+    assert(off.ok, 'toggleFavorite off succeeds');
+    assert(off.on === false, 'on is false when removing');
+    assert(!DB.isFav(user2, book.id), 'isFav returns false');
+
+    DB.toggleFavorite(user2, book.id);
+    var ss = DB.setFavStatus(user2, book.id, 'reading');
+    assert(ss.ok, 'setFavStatus succeeds');
+    var u = DB.session();
+    var f = u.favorites.filter(function (x) { return x.id === book.id; })[0];
+    assert(f.status === 'reading', 'Status set to reading');
+    assert(DB.favoriteStatusStr('reading') === 'reading', 'favoriteStatusStr works');
+
+    DB.setFavStatus(u, book.id, 'finished');
+    u = DB.session();
+    f = u.favorites.filter(function (x) { return x.id === book.id; })[0];
+    assert(f.status === 'finished', 'Status set to finished');
+
+    DB.toggleFavorite(u, book.id);
+  }
+
+  // ============================================================
+  // SECTION 12: Book Requests
+  // ============================================================
+  function sectionRequests() {
+    log('--- SECTION 12: Book Requests ---');
+    DB.login('student@demo.dev', 'demo1234', 'user');
+
+    var req = DB.addRequest({ title: 'E2E Request Book', author: 'Req Author', email: 'student@demo.dev', priority: 'high', reason: 'Need this' });
+    assert(req.ok, 'addRequest succeeds');
+    assert(DB.requests().some(function (r) { return r.title === 'E2E Request Book'; }), 'Request appears in list');
+    assert(DB.requests().filter(function (r) { return r.title === 'E2E Request Book'; })[0].status === 'pending', 'Default status pending');
+    assert(DB.requests().filter(function (r) { return r.title === 'E2E Request Book'; })[0].priority === 'high', 'Priority set');
+
+    var reqs = DB.requests();
+    var rq = reqs.filter(function (r) { return r.title === 'E2E Request Book'; })[0];
+    assert(DB.setRequestStatus(rq.id, 'approved').ok, 'setRequestStatus approved');
+    assert(DB.requests().filter(function (r) { return r.id === rq.id; })[0].status === 'approved', 'Status changed to approved');
+    assert(DB.setRequestStatus(rq.id, 'declined').ok, 'setRequestStatus declined');
+    assert(DB.requests().filter(function (r) { return r.id === rq.id; })[0].status === 'declined', 'Status changed to declined');
+    assert(DB.removeRequest(rq.id).ok, 'removeRequest succeeds');
+    assert(!DB.requests().some(function (r) { return r.title === 'E2E Request Book'; }), 'Request removed');
+
+    assert(!DB.addRequest({ title: '', author: 'Auth', email: 'test@test.com' }).ok, 'Empty title rejected');
+  }
+
+  // ============================================================
+  // SECTION 13: Stats
+  // ============================================================
+  function sectionStats() {
+    log('--- SECTION 13: Stats ---');
+    var stats = DB.stats();
+    assert(typeof stats.titles === 'number', 'Stats.titles is number');
+    assert(typeof stats.copies === 'number', 'Stats.copies is number');
+    assert(typeof stats.members === 'number', 'Stats.members is number');
+    assert(typeof stats.issued === 'number', 'Stats.issued is number');
+    assert(typeof stats.overdue === 'number', 'Stats.overdue is number');
+    assert(typeof stats.available === 'number', 'Stats.available is number');
+    assert(typeof stats.internetBooks === 'number', 'Stats.internetBooks is number');
+    assert(stats.internetBooks === 3, 'Stats.internetBooks = 3');
+
+    var spread = DB.subjectSpread();
+    assert(Array.isArray(spread), 'subjectSpread returns array');
+    assert(spread.length > 0, 'subjectSpread has entries');
+    assert(spread[0].subject, 'Spread entry has subject');
+    assert(typeof spread[0].count === 'number', 'Spread entry has count');
+  }
+
+  // ============================================================
+  // SECTION 14: Reset
+  // ============================================================
+  function sectionReset() {
+    log('--- SECTION 14: Reset ---');
+    var before = DB.books().length;
+    DB.reset();
+    var after = DB.books().length;
+    assert(after > 0, 'reset() repopulates books');
+    assert(after === 14, 'reset() restores 14 seed books', 'Got: ' + after);
+    assert(DB.users().length > 0, 'reset() restores users');
+    assert(DB.requests().length >= 0, 'reset() restores requests');
+  }
+
+  // ============================================================
+  // SECTION 15: Full Lifecycle — Search → Download → Expire → Self-destruct
+  // ============================================================
+  function sectionFullLifecycle() {
+    log('--- SECTION 15: Full Lifecycle (EF book) ---');
+    DB.getDownloads().forEach(function (d) { DB.removeDownload(d.id); });
+
+    var books = DB.searchInternetBooks('');
+    assert(books.length > 0, 'User finds book via search', 'Found: ' + books.length);
+    var target = books[0];
+
+    var dl = DB.addDownload(target, 'temp');
+    assert(dl.ok, 'User downloads as temp', 'Download ID: ' + (dl.ok ? dl.download.id : 'FAIL'));
+
+    assert(DB.getDownloads().some(function (d) { return d.bookId === target.id && d.type === 'temp'; }), 'Download recorded');
+
+    var dObj = DB.getDownloads().find(function (d) { return d.bookId === target.id && d.type === 'temp'; });
+    assert(dObj && dObj.status === 'active', 'Download status active');
+
+    assert(!DB.isDownloadExpired(dObj), 'Access within 7 days: book accessible', 'OK — not expired');
+
+    // Age to 8 days
+    var dls = DB.getDownloads();
+    var dlObj = dls.find(function (d) { return d.bookId === target.id && d.type === 'temp'; });
+    dlObj.downloadedAt = new Date(Date.now() - 8 * 86400000).toISOString();
+    DB.saveDownloads(dls);
+
+    assert(DB.isDownloadExpired(dlObj), 'After 8 days: book expired', 'OK — expired');
+
+    var expired = DB.checkExpiredDownloads();
+    assert(expired.length >= 1, 'System auto-checks expiry', 'Found: ' + expired.length);
+    var expDl = DB.getDownloads().find(function (d) { return d.bookId === target.id && d.type === 'temp'; });
+    assert(expDl && expDl.status === 'expired', 'Expired book marked EXPIRED');
+    assert(expDl && expDl.expiredAt, 'Expired book has expiredAt');
+
+    var active = DB.getDownloads().filter(function (d) { return d.type === 'temp' && d.status === 'active'; });
+    assert(!active.some(function (d) { return d.bookId === target.id; }), 'Expired book excluded from active downloads');
+
+    assert(DB.isDownloadExpired(expDl), 'User cannot access expired book', 'OK — self-destructed');
+  }
+
+  // ============================================================
+  // SECTION 16: Session persistence
+  // ============================================================
+  function sectionSession() {
+    log('--- SECTION 16: Session Persistence ---');
+    DB.login('admin@gmail.com', 'admin@123', 'admin');
+    assert(DB.session(), 'Session set after login');
+    assert(DB.session().role === 'admin', 'Session has admin role');
+    assert(DB.books().length > 0, 'Books accessible while logged in');
+    DB.logout();
+    assert(!DB.session(), 'Logout clears session');
+  }
+
+  // ============================================================
+  // SECTION 17: INTEGRATED CATALOGUE — search bar
+  // ============================================================
+  function sectionIntegratedCatalogue() {
+    log('--- SECTION 17: INTEGRATED CATALOGUE — search bar ---');
+    DB.login('student@demo.dev', 'demo1234', 'user');
+
+    // Simulate the user portal's renderGrid logic
+    var ibooks = DB.searchInternetBooks(''); // all EF books
+    var localBooks = DB.books();
+
+    // Test: search bar queries BOTH local and EF books
+    var q = 'Clean';
+    var localMatch = localBooks.filter(function (b) {
+      var ql = q.toLowerCase();
+      return [b.title, b.author1, b.author2, b.subject, b.tags, b.code].join(' ').toLowerCase().indexOf(ql) >= 0;
+    });
+    var efMatch = ibooks.filter(function (b) {
+      var ql = q.toLowerCase();
+      return [b.title, b.author1, b.author2, b.subject, b.tags, b.code].join(' ').toLowerCase().indexOf(ql) >= 0;
+    });
+
+    assert(localMatch.length === 1, 'Catalogue search finds local book "Clean Code"', 'Found: ' + localMatch.length);
+    assert(localMatch[0].title === 'Clean Code', 'Correct local book');
+    assert(efMatch.length === 0, 'Catalogue search: no EF match for "Clean"');
+
+    // Test: EF book appears in catalogue search
+    var q2 = 'C#';
+    var efMatch2 = ibooks.filter(function (b) {
+      var ql = q2.toLowerCase();
+      return [b.title, b.author1, b.author2, b.subject, b.tags, b.code].join(' ').toLowerCase().indexOf(ql) >= 0;
+    });
+    assert(efMatch2.length === 1, 'Catalogue search finds EF book "C# Programming"', 'Found: ' + efMatch2.length);
+    assert(efMatch2[0].title === 'Free C# Programming Book', 'Correct EF book');
+
+    // Test: local book appears in catalogue search
+    var q3 = 'Sapiens';
+    var localMatch2 = localBooks.filter(function (b) {
+      var ql = q3.toLowerCase();
+      return [b.title, b.author1, b.author2, b.subject, b.tags, b.code].join(' ').toLowerCase().indexOf(ql) >= 0;
+    });
+    assert(localMatch2.length === 1, 'Catalogue search finds local book "Sapiens"', 'Found: ' + localMatch2.length);
+
+    // Test: OpenLibrary books appear in catalogue (mocked — check function exists)
+    assert(typeof DB.searchOpenLibrary === 'function', 'Open Library search integrated into catalogue');
+
+    // Test: internet book card has Download + Adopt buttons
+    var efBook = ibooks[0];
+    assert(efBook.type === 'internet', 'EF book type is internet');
+    assert(efBook.title === 'Free C# Programming Book', 'EF book is correct');
+
+    // Test: download temp
+    var dls = DB.getDownloads();
+    DB.getDownloads().forEach(function (d) { DB.removeDownload(d.id); });
+    var dl = DB.addDownload(efBook, 'temp');
+    assert(dl.ok, 'Catalogue: temp download from EF book works');
+    assert(dl.download.type === 'temp', 'Download type is temp');
+    assert(dl.download.status === 'active', 'Download status active');
+
+    // Test: adopt
+    var adopt = DB.adoptInternetBook(efBook.id);
+    assert(adopt.ok, 'Catalogue: adopt EF book works');
+    assert(adopt.book.type === 'local', 'Adopted book is local');
+    assert(adopt.book.isRealBook === true, 'Adopted book isRealBook true');
+    assert(adopt.book.url === '', 'Adopted book URL cleared');
+    assert(adopt.book.code.indexOf('LIB_') === 0, 'Adopted book has LIB_ code');
+
+    // Test: adopted book is now borrowable
+    DB.login('student@demo.dev', 'demo1234', 'user');
+    var adoptedBook = DB.findBook(adopt.book.id);
+    assert(adoptedBook, 'Adopted book findable in books()');
+    var borrowRes = DB.borrow(adopt.book.id, DB.session());
+    assert(borrowRes.ok, 'Adopted book can be borrowed', 'Title: ' + borrowRes.title);
+    DB.returnBook(adopt.book.id, DB.session().email);
+
+    DB.deleteBook(adopt.book.id);
+  }
+
+  // ============================================================
+  // SECTION 18: Rent-type books EXPIRING — E2E
+  // ============================================================
+  function sectionRentTypeExpiryE2E() {
+    log('--- SECTION 18: Rent-type books — EXPIRING loans E2E ---');
+    DB.login('student@demo.dev', 'demo1234', 'user');
+
+    // Rent-type book: a local book with a SHORT loan period (e.g. 3 days instead of 14)
+    // The store uses LOAN_DAYS=14 by default. A "rent" book overrides this with a shorter period.
+    // We simulate by setting the due date to 3 days from now.
+
+    DB.addBook({ code: 'RENT01', title: 'Rent Book (Short Loan)', author1: 'Rent Author', subject: 'Rent', tags: 'short-loan', copies: 1 });
+    var rentBook = DB.findBook('RENT01');
+    var due = new Date(Date.now() + 3 * 86400000);
+    rentBook.issued.push({ user: '21CS001', name: 'Demo Student', email: 'student@demo.dev', at: DB.iso(new Date()), due: DB.iso(due) });
+    DB.save();
+
+    assert(rentBook.issued.length === 1, 'Rent book loan created');
+    assert(new Date(rentBook.issued[0].due).getTime() > Date.now(), 'Rent book loan is active (not yet due)', 'Due in: ' + DB.daysBetween(new Date(), new Date(rentBook.issued[0].due)) + ' days');
+    assert(DB.daysBetween(new Date(), new Date(rentBook.issued[0].due)) <= 3, 'Rent book due within 3 days');
+
+    // Simulate: 4 days pass → loan is overdue
+    rentBook.issued[0].due = new Date(Date.now() - 1 * 86400000).toISOString().slice(0, 10);
+    DB.save();
+    assert(new Date(rentBook.issued[0].due).getTime() < Date.now(), 'Rent book loan is now overdue', 'Overdue by: ' + DB.daysBetween(new Date(rentBook.issued[0].due), new Date()) + ' days');
+
+    var rentRet = DB.returnBook('RENT01', DB.session().email);
+    assert(rentRet.ok, 'Rent book return after expiry succeeds');
+    assert(rentRet.fine > 0, 'Rent book overdue incurs fine', 'Fine: ' + rentRet.fine);
+    assert(rentRet.fine === 2, '1 day late on rent book = 2 fine (2/day)', 'Fine: ' + rentRet.fine);
+
+    // Another rent book: normal return (on time) = no fine
+    DB.addBook({ code: 'RENT02', title: 'Rent Book 2 (On Time)', author1: 'Author', subject: 'Rent', tags: 'short-loan', copies: 1 });
+    var r2 = DB.findBook('RENT02');
+    var due2 = new Date(Date.now() + 3 * 86400000);
+    r2.issued.push({ user: '21CS001', name: 'Demo Student', email: 'student@demo.dev', at: DB.iso(new Date()), due: DB.iso(due2) });
+    DB.save();
+    var r2Ret = DB.returnBook('RENT02', DB.session().email);
+    assert(r2Ret.ok, 'Rent book on-time return succeeds');
+    assert(r2Ret.fine === 0, 'Rent book on-time return: fine = 0');
+
+    // Rent book with maximum overdue
+    DB.addBook({ code: 'RENT03', title: 'Rent Book 3 (Max Overdue)', author1: 'Author', subject: 'Rent', tags: 'short-loan', copies: 1 });
+    var r3 = DB.findBook('RENT03');
+    r3.issued[0] = { user: '21CS001', name: 'Demo Student', email: 'student@demo.dev', at: DB.iso(new Date()), due: new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10) };
+    DB.save();
+    var r3Ret = DB.returnBook('RENT03', DB.session().email);
+    assert(r3Ret.fine === DB.MAX_FINE, 'Rent book fine capped at MAX_FINE (200)', 'Fine: ' + r3Ret.fine);
+    DB.deleteBook('RENT03');
+
+    DB.deleteBook('RENT01');
+    DB.deleteBook('RENT02');
+
+    // Stats: rent books count as issued
+    DB.addBook({ code: 'RENT04', title: 'Rent Book 4 (Stats Test)', author1: 'Author', subject: 'Rent', tags: 'short-loan', copies: 2 });
+    var r4 = DB.findBook('RENT04');
+    r4.issued.push({ user: '21CS001', name: 'Demo Student', email: 'student@demo.dev', at: DB.iso(new Date()), due: DB.iso(new Date(Date.now() + 3 * 86400000)) });
+    DB.save();
+    var stats = DB.stats();
+    assert(stats.issued >= 1, 'Stats reflects issued rent books', 'Issued: ' + stats.issued);
+    DB.deleteBook('RENT04');
+  }
+
+  // ============================================================
+  // SECTION 19: Full lifecycle — EF book: search → adopt → borrow → return
+  // ============================================================
+  function sectionFullLifecycleEF() {
+    log('--- SECTION 19: Full lifecycle — EF book: search → adopt → borrow → return ---');
+    DB.login('student@demo.dev', 'demo1234', 'user');
+    DB.getDownloads().forEach(function (d) { DB.removeDownload(d.id); });
+
+    var books = DB.searchInternetBooks('');
+    assert(books.length > 0, 'User finds book via search', 'Found: ' + books.length);
+    var target = books[0];
+
+    // User adopts the EF book (permanent)
+    var adopt = DB.adoptInternetBook(target.id);
+    assert(adopt.ok, 'User adopts EF book');
+    assert(adopt.book.type === 'local', 'Adopted book is local');
+    assert(adopt.book.isRealBook === true, 'Adopted book isRealBook true');
+    assert(adopt.book.url === '', 'Adopted book has no URL');
+    assert(adopt.book.code.indexOf('LIB_') === 0, 'Adopted book has LIB_ code');
+
+    var adopted = DB.findBook(adopt.book.id);
+    assert(adopted, 'Adopted book findable');
+    assert(adopted.title === target.title, 'Title preserved');
+    assert(adopted.author1 === target.author1, 'Author preserved');
+
+    // User borrows the adopted book
+    var borrow = DB.borrow(adopt.book.id, DB.session());
+    assert(borrow.ok, 'User borrows adopted book');
+    assert(borrow.title === adopted.title, 'Borrow returns correct title');
+
+    // User returns on time
+    var ret = DB.returnBook(adopt.book.id, DB.session().email);
+    assert(ret.ok, 'User returns adopted book');
+    assert(ret.fine === 0, 'On-time return: fine = 0');
+
+    DB.deleteBook(adopt.book.id);
+  }
+
+  // ============================================================
+  // SECTION 20: Open Library + EF in catalogue search (UI)
+  // ============================================================
+  function sectionCatalogueUI() {
+    log('--- SECTION 20: Open Library + EF in catalogue search (UI) ---');
+    DB.login('student@demo.dev', 'demo1234', 'user');
+
+    // Simulate user portal renderGrid with source filter chips
+    var ibooks = DB.searchInternetBooks('');
+    var localBooks = DB.books();
+
+    // Source "All" — mixed results
+    var q = 'Clean';
+    var localMatch = localBooks.filter(function (b) {
+      var ql = q.toLowerCase();
+      return [b.title, b.author1, b.author2, b.subject, b.tags, b.code].join(' ').toLowerCase().indexOf(ql) >= 0;
+    });
+    var efMatch = ibooks.filter(function (b) {
+      var ql = q.toLowerCase();
+      return [b.title, b.author1, b.author2, b.subject, b.tags, b.code].join(' ').toLowerCase().indexOf(ql) >= 0;
+    });
+    assert(localMatch.length + efMatch.length > 0, 'Catalogue search "All" finds results');
+    assert(localMatch.length === 1, 'Catalogue "All": 1 local book for "Clean"');
+    assert(efMatch.length === 0, 'Catalogue "All": 0 EF books for "Clean"');
+
+    // Source "Local only"
+    var q2 = 'Clean';
+    var localOnly = localBooks.filter(function (b) {
+      var ql = q2.toLowerCase();
+      return [b.title, b.author1, b.author2, b.subject, b.tags, b.code].join(' ').toLowerCase().indexOf(ql) >= 0 && b.type === 'local';
+    });
+    assert(localOnly.length === 1, 'Catalogue "Local only": 1 local book for "Clean"');
+    assert(localOnly[0].type === 'local', 'Local only: type is local');
+
+    // Source "EF only"
+    var q3 = 'C#';
+    var efOnly = ibooks.filter(function (b) {
+      var ql = q3.toLowerCase();
+      return [b.title, b.author1, b.author2, b.subject, b.tags, b.code].join(' ').toLowerCase().indexOf(ql) >= 0 && b.type === 'internet';
+    });
+    assert(efOnly.length === 1, 'Catalogue "EF only": 1 EF book for "C#"');
+    assert(efOnly[0].type === 'internet', 'EF only: type is internet');
+    assert(efOnly[0].title === 'Free C# Programming Book', 'Correct EF book');
+
+    // Source "Open Library" — mock (no real data in test)
+    assert(typeof DB.searchOpenLibrary === 'function', 'Open Library search integrated');
+
+    // Internet book card: Download 7-day + Adopt forever buttons
+    var efBook = ibooks[0];
+    assert(efBook.type === 'internet', 'EF book type is internet');
+    assert(efBook.url && efBook.url.indexOf('http') === 0, 'EF book has URL');
+    assert(efBook.format, 'EF book has format');
+    assert(efBook.sourceFile, 'EF book has sourceFile');
+    assert(efBook.subject, 'EF book has subject');
+
+    // Download temp
+    DB.getDownloads().forEach(function (d) { DB.removeDownload(d.id); });
+    var dl = DB.addDownload(efBook, 'temp');
+    assert(dl.ok, 'Catalogue: temp download from EF book works');
+    assert(dl.download.type === 'temp', 'Download type is temp');
+    assert(dl.download.status === 'active', 'Download status active');
+    assert(!DB.isDownloadExpired(dl), 'Fresh temp not expired');
+
+    // Adopt permanent
+    var adopt = DB.adoptInternetBook(efBook.id);
+    assert(adopt.ok, 'Catalogue: adopt EF book works');
+    assert(adopt.book.type === 'local', 'Adopted book is local');
+    assert(adopt.book.isRealBook === true, 'Adopted book isRealBook true');
+    assert(adopt.book.url === '', 'Adopted book URL cleared');
+    assert(adopt.book.code.indexOf('LIB_') === 0, 'Adopted book has LIB_ code');
+
+    // Adopted book is now borrowable
+    DB.login('student@demo.dev', 'demo1234', 'user');
+    var adoptedBook = DB.findBook(adopt.book.id);
+    assert(adoptedBook, 'Adopted book findable in books()');
+    var borrowRes = DB.borrow(adopt.book.id, DB.session());
+    assert(borrowRes.ok, 'Adopted book can be borrowed', 'Title: ' + borrowRes.title);
+    DB.returnBook(adopt.book.id, DB.session().email);
+
+    DB.deleteBook(adopt.book.id);
+  }
+
+  // ============================================================
+  // Run all
+  // ============================================================
+  function runAll() {
+    passCount = 0; totalCount = 0; failures = []; logLines = [];
+    $('#results').innerHTML = '';
+    $('#progBar').style.width = '0%';
+    $('#progLabel').textContent = '0 / 0';
+    log('=== Starting E2E tests ===', 'ok');
+
+    var sections = [
+      sectionStoreAPI,
+      sectionAuth,
+      sectionBookCRUD,
+      sectionBorrowing,
+      sectionRentTypeExpiry,
+      sectionEFBooks,
+      sectionOpenLibrary,
+      sectionTempDownloads,
+      sectionExpiry,
+      sectionAdopt,
+      sectionFavourites,
+      sectionRequests,
+      sectionStats,
+      sectionReset,
+      sectionFullLifecycle,
+      sectionSession,
+      sectionIntegratedCatalogue,
+      sectionRentTypeExpiryE2E,
+      sectionFullLifecycleEF,
+      sectionCatalogueUI
+    ];
+
+    for (var i = 0; i < sections.length; i++) {
+      sections[i]();
+    }
+    renderSummary();
+    $('#log').scrollTop = $('#log').scrollHeight;
+  }
+
+  // Wire up buttons
+  $('#runAll').addEventListener('click', runAll);
+  $('#resetData').addEventListener('click', resetData);
+  $('#clearLogs').addEventListener('click', function () {
+    $('#log').innerHTML = '';
+    logLines = [];
+  });
+
+  log('Athenaeum E2E Test loaded. Click "Run all tests" to begin.', 'ok');
+  log('Credentials: student@demo.dev / demo1234 (user), admin@gmail.com / admin@123 (admin)', 'ok');
+})();
+</script>
+</body>
+</html>

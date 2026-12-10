@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Console · Athenaeum</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314532d'/%3E%3Cpath d='M9 8h6a3 3 0 0 1 3 3v14a3 3 0 0 0-3-3H9z' fill='%23e9c46a'/%3E%3Cpath d='M23 8h-6a3 3 0 0 0-3 3v14a3 3 0 0 1 3-3h6z' fill='%23f6f1e5'/%3E%3C/svg%3E">
+  <script src="js/store.js" defer></script>
+  <script src="js/fx.js" defer></script>
+  <script src="js/admin_login.js" defer></script>
+</head>
+<body class="page-auth">
+
+  <div class="veil" id="veil" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+  <aside class="auth-visual">
+    <a class="back-link" href="index.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+      Back to home
+    </a>
+
+    <div class="auth-visual__brand">
+      <span class="nav__mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>
+      </span>
+      <span>Athenaeum<em>Library OS</em></span>
+    </div>
+
+    <div class="auth-visual__mid">
+      <h2>The librarian's<br>command deck</h2>
+      <p>Circulation, catalogue, fines and student records — one animated dashboard, zero spreadsheets.</p>
+      <div class="float-books" id="floatBooks" aria-hidden="true"></div>
+    </div>
+
+    <div class="auth-visual__foot">
+      <span><i></i> Issue &amp; return</span>
+      <span><i></i> Live analytics</span>
+      <span><i></i> Request inbox</span>
+    </div>
+  </aside>
+
+  <main class="auth-panel">
+    <div class="auth-card" id="card">
+      <h1>Admin authentication</h1>
+      <p class="sub">Restricted entrance. Staff credentials required.</p>
+
+      <form class="auth-form is-on" id="formAdmin" novalidate>
+        <div class="field">
+          <input type="email" id="ad_email" placeholder=" " autocomplete="username" required>
+          <label for="ad_email">Admin email</label>
+          <span class="err" id="ad_email_err"></span>
+        </div>
+        <div class="field pw-wrap">
+          <input type="password" id="ad_pass" placeholder=" " autocomplete="current-password" required>
+          <label for="ad_pass">Password</label>
+          <button type="button" class="pw-toggle" data-pw="ad_pass">SHOW</button>
+          <span class="err" id="ad_pass_err"></span>
+        </div>
+        <button class="btn btn--block" type="submit" id="ad_btn">Enter console</button>
+
+        <button type="button" class="demo-pill" id="demoAdmin">
+          <span><b>Staff demo</b><br><code>admin@gmail.com · admin@123</code></span>
+          <span class="gold">Autofill →</span>
+        </button>
+        <p class="auth-alt">Just browsing? <a href="usr_login.html">Reader entrance</a></p>
+      </form>
+    </div>
+  </main>
+
+  <div class="toaster" aria-live="polite"></div>
+</body>
+</html>
