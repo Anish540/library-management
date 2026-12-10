@@ -9,7 +9,7 @@
   var fields = {
     code: $("#bk_code"), title: $("#bk_title"), author1: $("#bk_author1"),
     author2: $("#bk_author2"), subject: $("#bk_subject"), category: $("#bk_category"),
-    tags: $("#bk_tags"), copies: $("#bk_copies")
+    tags: $("#bk_tags"), copies: $("#bk_copies"), file: $("#bk_file")
   };
 
   function paintAvatar() {
@@ -26,7 +26,8 @@
       subject: fields.subject.value,
       category: fields.category.value,
       tags: fields.tags.value.trim(),
-      copies: fields.copies.value
+      copies: fields.copies.value,
+      file: null
     };
   }
 
@@ -48,6 +49,15 @@
     $("#pvColor").textContent = colors[0];
     var n = v.tags ? v.tags.split(",").filter(function (t) { return t.trim(); }).length : 0;
     $("#tagHint").textContent = n + " tag" + (n === 1 ? "" : "s");
+    var fileInput = fields.file;
+    var hint = $("#fileHint");
+    if (fileInput.files && fileInput.files[0]) {
+      hint.textContent = fileInput.files[0].name;
+      hint.style.color = "var(--green)";
+    } else {
+      hint.textContent = "No file chosen";
+      hint.style.color = "";
+    }
   }
 
   Object.keys(fields).forEach(function (k) {
@@ -72,15 +82,48 @@
     fields.author2.value = "";
     fields.tags.value = "";
     fields.copies.value = "1";
+    fields.file.value = "";
     clearErrs();
     refreshPreview();
     FX.toast("Form cleared.", "Ready for the next title");
   });
 
+  // File reading state
+  var fileReader = null;
+  function readFileFromFileInput(cb) {
+    var f = fields.file.files && fields.file.files[0];
+    if (!f) { cb(null); return; }
+    var ext = f.name.split('.').pop().toLowerCase();
+    if (ext !== 'pdf' && ext !== 'doc' && ext !== 'docx') {
+      err('bk_file', 'Only PDF, DOC, DOCX allowed.');
+      cb(null);
+      return;
+    }
+    fields.file.style.borderColor = '';
+    fileReader = new FileReader();
+    fileReader.onload = function (e) { cb(e.target.result); };
+    fileReader.onerror = function () { cb(null); };
+    fileReader.readAsDataURL(f);
+  }
+
+  function clearFileErr() { fields.file.style.borderColor = ''; $("#bk_file_err").textContent = ''; }
+
   $("#bookForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    clearErrs();
-    var v = values();
+    clearErrs(); clearFileErr();
+
+    // First validate fields that don't depend on file
+    var v = {
+      code: fields.code.value.trim(),
+      title: fields.title.value.trim(),
+      author1: fields.author1.value.trim(),
+      author2: fields.author2.value.trim(),
+      subject: fields.subject.value,
+      category: fields.category.value,
+      tags: fields.tags.value.trim(),
+      copies: fields.copies.value,
+      file: null
+    };
     var ok = true;
     if (!v.code) ok = err("bk_code", "Give it a code.") && ok;
     else if (DB.findBook(v.code)) ok = err("bk_code", "That code already exists.") && ok;
@@ -95,8 +138,23 @@
       return;
     }
 
+    // Read file if present
+    var hasFile = !!(fields.file.files && fields.file.files[0]);
+    if (hasFile) {
+      btn.dataset.label = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span> Reading file…';
+      btn.disabled = true;
+      readFileFromFileInput(function (dataUrl) {
+        if (dataUrl) v.file = dataUrl;
+        finishAdd(v);
+      });
+    } else {
+      finishAdd(v);
+    }
+  });
+
+  function finishAdd(v) {
     var btn = $("#saveBtn");
-    btn.dataset.label = btn.innerHTML;
     btn.innerHTML = '<span class="spinner"></span> Shelving…';
     btn.disabled = true;
 
@@ -105,11 +163,13 @@
       btn.innerHTML = btn.dataset.label;
       btn.disabled = false;
       if (!res.ok) { FX.toast(res.msg, "Could not add", "bad"); return; }
-      FX.toast("“" + res.book.title + "” is now on the shelf (" + res.book.copies + " copies).", "Book added");
+      var msg = "“" + res.book.title + "” is now on the shelf (" + res.book.copies + " copies).";
+      if (v.file) msg += " File attached.";
+      FX.toast(msg, "Book added");
       sessionStorage.removeItem("no_veil");
       setTimeout(function () { window.location.href = "admin_portal.html"; }, 900);
     }, 650);
-  });
+  }
 
   paintAvatar();
   refreshPreview();

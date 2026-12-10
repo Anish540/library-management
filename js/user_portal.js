@@ -168,6 +168,7 @@
     var card = document.createElement("article");
     card.className = "book-card tilt";
     card.setAttribute("data-tilt", "7");
+    var hasFile = !!b.file;
     card.innerHTML =
       FX.coverHTML(b) +
       '<button class="fav' + (fav ? " is-on" : "") + '" title="Star this book" aria-label="Star this book">' +
@@ -176,11 +177,17 @@
       "<h3>" + FX.esc(b.title) + "</h3>" +
       '<p class="by">' + FX.esc([b.author1, b.author2].filter(Boolean).join(" & ")) + "</p>" +
       '<p class="tags">' + FX.esc(b.subject) + (b.tags ? " · " + FX.esc(b.tags) : "") + "</p>" +
+      (hasFile ? '<span class="file-badge" style="display:inline-block;margin-top:.3rem;padding:.12rem .5rem;border-radius:999px;font-size:.65rem;font-weight:700;background:rgba(168,50,50,.12);color:var(--rust);border:1px solid rgba(168,50,50,.2)">📄 Attached file</span>' : '') +
       "</div>" +
       '<div class="book-card__row">' +
       '<span class="avail"><b>' + avail + "</b>/" + b.copies + " free</span>" +
+      '<div class="btn-group" style="display:flex;gap:.45rem;flex-wrap:wrap">' +
+      (hasFile
+        ? '<button class="btn btn--sm" data-fileid="' + FX.escAttr(b.id) + '">View file</button>'
+        : '') +
       '<button class="btn btn--sm ' + (mine ? "btn--ghost" : avail ? "" : "btn--ghost") + '">' +
       (mine ? "On your shelf" : avail ? "Borrow" : "Waitlisted") + "</button>" +
+      "</div>" +
       "</div>";
 
     card.querySelector(".fav").addEventListener("click", function () {
@@ -190,6 +197,21 @@
       FX.toast(res.on ? b.title + " added to your reading list." : b.title + " removed from your list.", res.on ? "Starred" : "Unstarred");
       renderShelfCounts();
     });
+
+    // File download button
+    var fileBtn = card.querySelector('[data-fileid]');
+    if (fileBtn) {
+      fileBtn.addEventListener("click", function () {
+        if (!b.file) { FX.toast("No file attached.", "File unavailable", "bad"); return; }
+        var a = document.createElement("a");
+        a.href = b.file;
+        a.download = b.title.replace(/[^a-zA-Z0-9]/g, '_') + '.' + (b.file.match(/data:.*?;(.*?)$/)?.[1]?.split('/')[1] || 'pdf');
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        FX.toast(b.title + " — file downloaded.", "Downloaded");
+      });
+    }
 
     var borrowBtn = card.querySelector(".book-card__row .btn");
     borrowBtn.addEventListener("click", function () {

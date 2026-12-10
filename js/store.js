@@ -236,7 +236,8 @@
       issued: [],
       addedOn: iso(new Date()),
       isRealBook: true,
-      type: 'local'
+      type: 'local',
+      file: data.file || null   // base64 data URL of uploaded PDF/DOC/DOCX
     };
     load().books.unshift(book);
     save();
